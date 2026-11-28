@@ -6,12 +6,21 @@ import type {
   AuditReport,
   AuditSource,
 } from "@/lib/audit/contracts";
+import { createClient } from "@/lib/supabase/client";
 const button =
   "rounded-lg bg-sky-300 px-4 py-2 font-semibold text-neutral-950 disabled:opacity-40";
 async function api(path: string, body?: unknown) {
+  const {
+    data: { session },
+  } = await createClient().auth.getSession();
   const r = await fetch(path, {
     method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers: {
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(session?.access_token
+        ? { Authorization: `Bearer ${session.access_token}` }
+        : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });

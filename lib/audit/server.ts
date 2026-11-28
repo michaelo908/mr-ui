@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { createClient as sessionClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/supabase/stripe";
@@ -43,17 +43,25 @@ export function sameOrigin(req: Request) {
     throw new Error("Request origin not permitted.");
 }
 export async function identity(create = false) {
-  const client = await sessionClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
+  const authorization = (await headers()).get("authorization");
+  const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  let user = null;
+  if (token) {
+    const { data } = await auditAdmin().auth.getUser(token);
+    user = data.user;
+  }
+  if (!user) {
+    const client = await sessionClient();
+    const { data } = await client.auth.getUser();
+    user = data.user;
+  }
   const jar = await cookies();
-  let token = jar.get("mr_audit_owner")?.value;
+  let browserToken = jar.get("mr_audit_owner")?.value;
   let createdBrowserCapability = false;
-  if (create && !token) {
-    token = randomBytes(32).toString("hex");
+  if (create && !browserToken) {
+    browserToken = randomBytes(32).toString("hex");
     createdBrowserCapability = true;
-    jar.set("mr_audit_owner", token, {
+    jar.set("mr_audit_owner", browserToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
@@ -62,10 +70,10 @@ export async function identity(create = false) {
     });
   }
   const hash =
-    token && /^[a-f0-9]{64}$/.test(token)
-      ? createHash("sha256").update(token).digest("hex")
+    browserToken && /^[a-f0-9]{64}$/.test(browserToken)
+      ? createHash("sha256").update(browserToken).digest("hex")
       : null;
-  return { user, hash, token, createdBrowserCapability };
+  return { user, hash, token: browserToken, createdBrowserCapability };
 }
 export async function ownedAudit(id: string): Promise<AuditJob> {
   if (!/^[\da-f-]{36}$/i.test(id)) throw new Error("Audit not found.");
