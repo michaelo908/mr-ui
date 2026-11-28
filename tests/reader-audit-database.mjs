@@ -74,4 +74,13 @@ await db.query("select create_reader_audit($1,$2,null,'mini',$3,null,'context-mi
 assert.equal((await db.query('select page_contexts from reader_audits where id=$1',[contextual])).rows[0].page_contexts[0],'Warm, informed readers considering a high-value product.');
 await assert.rejects(()=>db.query("select create_reader_audit($1,$2,null,'mini',$3,null,'context-mini',550000,25000000,ARRAY[]::text[],null,$4)",[uuid(),user,JSON.stringify(['https://example.com/']),JSON.stringify([])]),/Invalid page context/);
 console.log('PASS: per-page reader context is persisted only when it matches the selected URL set.');
+const freshSite=uuid();
+await db.query("select create_reader_audit($1,$2,null,'comprehensive',$3,null,'mismatched-upgrade',4000000,25000000,ARRAY[]::text[],null,$4)",[freshSite,user,JSON.stringify(['https://other.example/']),JSON.stringify([''])]);
+const freshRow=(await db.query('select step,source_audit_id,reserve_microusd from reader_audits where id=$1',[freshSite])).rows[0];
+assert.equal(freshRow.step,0);assert.equal(freshRow.source_audit_id,null);assert.equal(freshRow.reserve_microusd,4000000);
+const freshLease=uuid();await db.query('select claim_reader_audit_step($1,$2,100000,0)',[freshSite,freshLease]);
+await db.query("select finish_reader_audit_step($1,$2,null,null,false,'failed',0,'{}')",[freshSite,freshLease]);
+const freshEnt=(await db.query("select consumed_at,audit_id from reader_audit_entitlements where entitlement_key='mismatched-upgrade'")).rows[0];
+assert.equal(freshEnt.consumed_at,null);assert.equal(freshEnt.audit_id,null);
+console.log('PASS: a credited upgrade can assess a different homepage from scratch with the full reserve, and failure preserves its entitlement.');
 await db.close();

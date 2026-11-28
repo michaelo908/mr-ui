@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   BUDGETS,
+  matchingDiscoverySource,
   normalizePageContexts,
   normalizeUrls,
   type AuditKind,
@@ -86,6 +87,13 @@ export async function POST(req: Request) {
       contexts = parent.page_contexts || urls.map(() => "");
     }
     const grant = await entitlementDetails(actor.user!.id, kind, body.checkout);
+    let carrySourceId: string | null = null;
+    if (kind === "comprehensive" && grant.sourceAuditId) {
+      // The discount belongs to the account. Saved evidence is reusable only
+      // for the exact homepage it assessed; another site starts from page one.
+      const source = await ownedAudit(grant.sourceAuditId);
+      carrySourceId = matchingDiscoverySource(source, actor.user.id, urls[0]);
+    }
     const daily = Number(process.env.AUDIT_DAILY_USD || "25");
     if (!Number.isFinite(daily) || daily <= 0 || daily > 100)
       throw new Error("Audit daily budget is not configured.");
@@ -100,12 +108,12 @@ export async function POST(req: Request) {
       // A completed mini already supplies the homepage capture and page report.
       // Reserve only the remaining work, while retaining a conservative bound.
       p_reserve:
-        kind === "comprehensive" && grant.sourceAuditId
+        kind === "comprehensive" && carrySourceId
           ? BUDGETS.comprehensive.reserve - BUDGETS.mini.reserve
           : BUDGETS[kind].reserve,
       p_daily_limit: Math.floor(daily * 1000000),
       p_buckets: rateBuckets(req, actor.user?.id || null, actor.hash, kind),
-      p_source: grant.sourceAuditId,
+      p_source: carrySourceId,
       p_contexts: contexts,
     });
     if (error) throw new Error(error.message);

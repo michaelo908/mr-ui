@@ -5,7 +5,15 @@ const {
   normalizeUrls,
   stageBudget,
   BUDGETS,
+  matchingDiscoverySource,
 } = require("../lib/audit/contracts.ts");
+test("a Discovery Audit is carried only for the same homepage and owner", () => {
+  const source = { id: "mini", user_id: "owner", kind: "mini", status: "completed", result: {}, source_keys: ["saved"], urls: ["https://example.com/"] };
+  assert.equal(matchingDiscoverySource(source, "owner", "https://example.com/"), "mini");
+  assert.equal(matchingDiscoverySource(source, "owner", "https://other.example/"), null);
+  assert.throws(() => matchingDiscoverySource(source, "another-user", "https://example.com/"));
+  assert.throws(() => matchingDiscoverySource({ ...source, source_keys: [] }, "owner", "https://example.com/"));
+});
 test("audit scope accepts only explicit URLs including the homepage", () => {
   assert.deepEqual(
     normalizeUrls(

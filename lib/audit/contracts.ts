@@ -74,6 +74,11 @@ export type AuditJob = {
   entitlement_key: string | null;
   spent_microusd: number;
 };
+export function matchingDiscoverySource(source: AuditJob, userId: string, homepage: string): string | null {
+  if (source.user_id !== userId || source.kind !== "mini" || source.status !== "completed" || !source.result || !source.source_keys?.length)
+    throw new Error("The saved Discovery Audit is temporarily unavailable. Please try again.");
+  return source.urls[0] === homepage ? source.id : null;
+}
 export const BUDGETS = {
   mini: { input: 12000, output: 2500, reserve: 550000, viewports: 4 },
   comprehensive: {
