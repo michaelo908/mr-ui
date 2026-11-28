@@ -363,15 +363,7 @@ export default function AuditWorkspace() {
             <p className="mt-2">Your mini includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One US$5 mini credit can be applied to a comprehensive audit; credits do not stack. When you upgrade a completed mini, its saved homepage evidence and findings carry forward.</p>
           </details>
           <div className="mt-6 border-t border-neutral-800 pt-5">
-            <p className="text-sm text-neutral-300">
-              Comprehensive audit · US$59 · up to five URLs · individual
-              assessments, cross-page synthesis and prioritised remedies. Your US$5 homepage audit payment counts toward this: pay US$54 with one unused mini credit, and a completed mini becomes the homepage assessment rather than being run twice.
-            </p>
-            <p className="mt-2 text-sm text-neutral-400">
-              Subscribers receive one comprehensive audit per billing period. No
-              rollover. Failed runs do not consume the allowance.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3">
               {accountLoading ? (
                 <p className="text-sm text-neutral-400" role="status">Checking your account and saved audits…</p>
               ) : signedIn ? (
@@ -381,7 +373,7 @@ export default function AuditWorkspace() {
                     disabled={busy}
                     onClick={() => void purchase("comprehensive")}
                   >
-                    Comprehensive audit · US$59 (US$54 with mini credit)
+                    Comprehensive audit · US$59
                   </button>
                   <button
                     className="rounded-lg border border-neutral-600 px-4 py-2"
@@ -393,7 +385,7 @@ export default function AuditWorkspace() {
                 </>
               ) : (
                 <a className={button} href="/login?next=%2Faudit">
-                  Sign in to purchase or save audits
+                  Comprehensive audit · US$59
                 </a>
               )}
               {checkout && (
@@ -409,6 +401,14 @@ export default function AuditWorkspace() {
                 </button>
               )}
             </div>
+            <p className="mt-4 max-w-2xl font-serif text-xl leading-relaxed text-[#f2eee5]">
+              See how your pages work together — and discover what will make the whole journey clearer and more compelling.
+            </p>
+            <p className="mt-2 text-sm text-neutral-300">Up to five pages. A clear plan for what to improve first.</p>
+            <details className="mt-3 text-sm text-neutral-400">
+              <summary className="cursor-pointer">Audit and subscription details</summary>
+              <p className="mt-2">Includes individual page assessments, cross-page synthesis and prioritised remedies. One unused US$5 mini credit reduces the price to US$54; a completed mini’s saved homepage evidence and findings carry forward. Subscribers receive one comprehensive audit per billing period, with no rollover. Failed runs do not consume the allowance.</p>
+            </details>
           </div>
         </section>
         {purchases.length > 0 && (
