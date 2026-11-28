@@ -299,8 +299,7 @@ export default function AuditWorkspace() {
           <p className="mb-3 text-xs uppercase tracking-[.25em] text-[#dbfb71]">Begin here / 01</p>
           <h2 className="font-serif text-3xl">Your selected pages</h2>
           <p className="mt-2 text-sm text-neutral-400">
-            Homepage first. We examine only these URLs; we do not crawl your
-            site. Capture and evidence limits are shown in your report.
+            Start with your main page, then click “Find pages on this site”.
           </p>
           <div className="my-5 space-y-3">
             {urls.map((u, i) => (
