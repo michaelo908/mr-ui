@@ -39,6 +39,20 @@ export async function updateSession(
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Public audit routes may need the authenticated identity in the same
+  // request. Carry only the verified user ID internally; strip any incoming
+  // value first so a browser can never nominate an account for itself.
+  const forwardedHeaders = new Headers(request.headers);
+  forwardedHeaders.delete("x-mr-authenticated-user-id");
+  if (user?.id) forwardedHeaders.set("x-mr-authenticated-user-id", user.id);
+  const forwardedResponse = NextResponse.next({
+    request: { headers: forwardedHeaders },
+  });
+  supabaseResponse.cookies.getAll().forEach(({ name, value, ...options }) =>
+    forwardedResponse.cookies.set(name, value, options),
+  );
+  supabaseResponse = forwardedResponse;
+
   const pathname = request.nextUrl.pathname;
   const isLoginPage = pathname === "/login";
   const isAuthRoute = pathname.startsWith("/auth");

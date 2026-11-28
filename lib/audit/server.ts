@@ -43,10 +43,14 @@ export function sameOrigin(req: Request) {
     throw new Error("Request origin not permitted.");
 }
 export async function identity(create = false) {
-  const authorization = (await headers()).get("authorization");
+  const requestHeaders = await headers();
+  const proxiedUserId = requestHeaders.get("x-mr-authenticated-user-id");
+  const authorization = requestHeaders.get("authorization");
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  let user = null;
-  if (token) {
+  let user = /^[a-f0-9-]{36}$/i.test(proxiedUserId || "")
+    ? { id: proxiedUserId! }
+    : null;
+  if (!user && token) {
     const { data } = await auditAdmin().auth.getUser(token);
     user = data.user;
   }
