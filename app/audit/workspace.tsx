@@ -586,7 +586,7 @@ export default function AuditWorkspace() {
                     className="w-full rounded"
                   />
                   <figcaption className="text-sm text-neutral-400">
-                    Viewport {i + 1}
+                    {source.imageOffsets ? `Selected view ${i + 1} · starts ${source.imageOffsets[i]} pixels from the top` : `Viewport ${i + 1}`}
                   </figcaption>
                 </figure>
               ))}

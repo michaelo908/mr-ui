@@ -49,6 +49,7 @@ export type AuditSource = {
   title: string;
   text: string;
   images: string[];
+  imageOffsets?: number[];
   capturedAt: string;
   technicalEvidence?: string;
   truncated: boolean;
@@ -80,7 +81,7 @@ export function matchingDiscoverySource(source: AuditJob, userId: string, homepa
   return source.urls[0] === homepage ? source.id : null;
 }
 export const BUDGETS = {
-  mini: { input: 17000, output: 2500, reserve: 630000, viewports: 4 },
+  mini: { input: 17000, output: 2500, reserve: 630000, viewports: 8 },
   comprehensive: {
     input: 100000,
     output: 18000,

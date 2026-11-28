@@ -17,6 +17,7 @@ export type SourceImage = {
   dataUrl: string;
   altText?: string;
   order: number;
+  topOffset?: number;
 };
 
 export type UrlSource = SourceIdentity & {
@@ -81,6 +82,16 @@ export function calculateViewportPositions(
   return Array.from({ length: maxCaptures }, (_, index) =>
     Math.round((lastPosition * index) / (maxCaptures - 1))
   );
+}
+
+/** Preserve the opening, then sample the remaining captured area including its end. */
+export function calculateDiscoveryPositions(height: number, viewportHeight: number, maxCaptures: number) {
+  if (height <= viewportHeight * maxCaptures) return calculateViewportPositions(height, viewportHeight, maxCaptures);
+  const last = Math.max(0, height - viewportHeight);
+  const opening = [0, viewportHeight, viewportHeight * 2];
+  const remaining = maxCaptures - opening.length;
+  return [...opening, ...Array.from({ length: remaining }, (_, i) =>
+    Math.round(viewportHeight * 3 + (last - viewportHeight * 3) * (i / Math.max(1, remaining - 1))))];
 }
 
 export function haveStrictlyProgressingOffsets(

@@ -279,6 +279,7 @@ async function sourceForPage(
     new URL(job.urls[index]),
     BUDGETS[job.kind].viewports,
     AUDIT_MAX_SUPPORTING_TEXT,
+    job.kind === "mini",
   );
   const source: AuditSource = {
     requestedUrl: job.urls[index],
@@ -287,10 +288,11 @@ async function sourceForPage(
     title: rendered.title,
     text: rendered.extractedText,
     images: rendered.images.map((i) => i.dataUrl),
+    imageOffsets: rendered.images.map((i) => i.topOffset ?? 0),
     capturedAt: new Date().toISOString(),
     truncated: rendered.truncated,
     limitations: [
-      "Visual coverage is limited to the first four desktop viewports; this is not a full-page or mobile audit.",
+      ...(job.kind === "mini" ? ["Visual evidence consists of up to eight selected desktop views. Views may skip parts of the page; their numbers indicate evidence images, not consecutive screens. Mobile layout was not inspected.", ...(rendered.captureHeightLimitReached ? ["Visual capture reached its height limit; the bottom of the page may not be shown."] : [])] : ["Visual coverage is limited to the first four desktop viewports; this is not a full-page or mobile audit."]),
       ...(rendered.truncated
         ? ["Supporting text was truncated at the processing limit."]
         : []),
@@ -379,6 +381,7 @@ export async function advance(job: AuditJob) {
               ).join("\n")
             : job.kind === "readiness" ? `${s.text.slice(0,24000)}\n\n${(s.technicalEvidence || "Technical HTML evidence was not captured.").slice(0,3800)}` : s.text,
           images: job.kind === "readiness" ? [] : s.images,
+          image_offsets: job.kind === "readiness" ? [] : s.imageOffsets || [],
           limitations: job.kind === "readiness" && s.text.length > 24000 ? [...s.limitations,"Readiness supporting text is limited to 24,000 characters per page."] : s.limitations,
         })),
         reports: synthesis ? job.reports : [],

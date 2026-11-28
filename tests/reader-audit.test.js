@@ -60,6 +60,15 @@ test("five-page stages stay within total token and retry allowances", () => {
   const m = stageBudget("mini", 1, false);
   assert.ok(2 * (m.input * 10 + m.output * 50 + 18000) <= BUDGETS.mini.reserve);
 });
+test("Discovery sampling preserves the opening and reaches the end of the captured area", () => {
+  const { calculateDiscoveryPositions } = require("../lib/sources.ts");
+  const positions = calculateDiscoveryPositions(24000, 800, 8);
+  assert.equal(positions.length, 8);
+  assert.deepEqual(positions.slice(0, 3), [0, 800, 1600]);
+  assert.equal(positions.at(-1), 23200);
+  assert.ok(positions.every((p, i) => i === 0 || p > positions[i - 1]));
+  assert.deepEqual(calculateDiscoveryPositions(800, 800, 8), [0]);
+});
 test("audit metrics retain unknown failure cost and correlate only identified visitors", () => {
   const { auditMetrics } = require("../lib/audit/metrics.ts");
   const events = [

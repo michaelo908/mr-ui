@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { captureFullPagePng } from "@/lib/screenshotone";
 import {
   calculateViewportPositions,
+  calculateDiscoveryPositions,
   extractHtmlTitle,
   MAX_URL_VIEWPORTS,
   stripHtmlToReadableText,
@@ -21,6 +22,7 @@ const MAX_HTML_BYTES = 5_000_000;
 const MAX_HTML_REDIRECTS = 5;
 const MAX_SUPPORTING_TEXT = 28_000;
 export const AUDIT_MAX_SUPPORTING_TEXT = 50_000;
+const DISCOVERY_CAPTURE_HEIGHT = 24_000;
 const DESKTOP_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
   "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
@@ -150,7 +152,8 @@ async function sliceFullPageCapture(
   fullPagePng: Buffer,
   finalUrl: URL,
   requestId: string,
-  maxViewports: number
+  maxViewports: number,
+  discoverySampling: boolean,
 ) {
   if (fullPagePng.length === 0 || fullPagePng.length > MAX_FULL_PAGE_BYTES) {
     throw new Error("The webpage capture was empty or too large.");
@@ -169,7 +172,7 @@ async function sliceFullPageCapture(
     1,
     Math.round((VIEWPORT.height * width) / VIEWPORT.width)
   );
-  const positions = calculateViewportPositions(
+  const positions = (discoverySampling ? calculateDiscoveryPositions : calculateViewportPositions)(
     height,
     scaledViewportHeight,
     maxViewports
@@ -200,6 +203,7 @@ async function sliceFullPageCapture(
       dataUrl: `data:image/jpeg;base64,${bytes.toString("base64")}`,
       altText: `Rendered webpage viewport ${index + 1} of ${positions.length}`,
       order: index,
+      topOffset: top,
     });
   }
 
@@ -228,6 +232,7 @@ export async function captureRenderedPage(
   initialUrl: URL,
   maxViewports = MAX_VIEWPORTS,
   maxSupportingText = MAX_SUPPORTING_TEXT,
+  discoverySampling = false,
 ) {
   const safeMaxViewports = Math.max(
     1,
@@ -247,7 +252,7 @@ export async function captureRenderedPage(
   const capture = await captureFullPagePng(
     initialUrl,
     requestId,
-    safeMaxViewports * VIEWPORT.height
+    discoverySampling ? DISCOVERY_CAPTURE_HEIGHT : safeMaxViewports * VIEWPORT.height
   );
   const supportingPage = await supportingPagePromise;
   const finalUrl = supportingPage?.finalUrl ?? initialUrl;
@@ -262,7 +267,8 @@ export async function captureRenderedPage(
     capture.bytes,
     finalUrl,
     requestId,
-    safeMaxViewports
+    safeMaxViewports,
+    discoverySampling,
   );
   const extractedText = supportingPage?.text ?? "";
 
@@ -274,5 +280,6 @@ export async function captureRenderedPage(
     wordCount: extractedText.split(/\s+/).filter(Boolean).length,
     truncated: extractedText.length > maxSupportingText,
     images,
+    captureHeightLimitReached: discoverySampling && (await sharp(capture.bytes).metadata()).height! >= DISCOVERY_CAPTURE_HEIGHT,
   };
 }
