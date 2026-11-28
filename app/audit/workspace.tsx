@@ -322,23 +322,25 @@ export default function AuditWorkspace() {
                   disabled={busy}
                   className="mt-1 block w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                 />
-                <label htmlFor={`audit-context-${i}`} className="mt-3 block text-neutral-400">
-                  What should this page help its reader understand, feel, or do?{" "}
-                  <span className="text-neutral-500">Optional</span>
-                </label>
-                <textarea
-                  id={`audit-context-${i}`}
-                  value={contexts[i] || ""}
-                  onChange={(e) =>
-                    setContexts((v) =>
-                      v.map((x, n) => (n === i ? e.target.value : x)),
-                    )
-                  }
-                  maxLength={1200}
-                  disabled={busy}
-                  placeholder="For example: reassure an existing customer, introduce a high-consideration offer, or invite a warm reader to apply."
-                  className="mt-1 block min-h-24 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
-                />
+                <details className="mt-3 text-neutral-400">
+                  <summary className="cursor-pointer">Add reader context <span className="text-neutral-500">(optional)</span>{contexts[i] ? " · added" : ""}</summary>
+                  <label htmlFor={`audit-context-${i}`} className="mt-3 block">
+                    What should this page help its reader understand, feel, or do?
+                  </label>
+                  <textarea
+                    id={`audit-context-${i}`}
+                    value={contexts[i] || ""}
+                    onChange={(e) =>
+                      setContexts((v) =>
+                        v.map((x, n) => (n === i ? e.target.value : x)),
+                      )
+                    }
+                    maxLength={1200}
+                    disabled={busy}
+                    placeholder="For example: reassure an existing customer, introduce a high-consideration offer, or invite a warm reader to apply."
+                    className="mt-1 block min-h-24 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
+                  />
+                </details>
               </div>
             ))}
           </div>
