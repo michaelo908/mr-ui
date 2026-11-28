@@ -29,7 +29,10 @@ export async function GET() {
       .limit(50);
     query = actor.user
       ? query.eq("user_id", actor.user.id)
-      : query.eq("anonymous_hash", actor.hash).is("user_id", null);
+      // The per-browser capability is intentionally retained for signed-in
+      // reports. It is a recovery path for the originating browser, not a
+      // substitute for sign-in when starting or purchasing an assessment.
+      : query.eq("anonymous_hash", actor.hash);
     const { data, error } = await query;
     if (error) throw new Error("Saved audits are temporarily unavailable.");
     const purchases = actor.user

@@ -73,13 +73,14 @@ export async function ownedAudit(id: string): Promise<AuditJob> {
     .select("*")
     .eq("id", id)
     .maybeSingle();
-  if (
-    error ||
-    !data ||
-    !(data.user_id
-      ? data.user_id === actor.user?.id
-      : data.anonymous_hash && data.anonymous_hash === actor.hash)
-  )
+  // A signed-in audit retains the opaque browser capability created with it.
+  // This is not a second account identity: it lets the originating browser
+  // reopen its own saved evidence if an auth session needs to be renewed.
+  // New paid actions still require the authenticated user in the route layer.
+  const ownsAccount = data?.user_id === actor.user?.id;
+  const ownsBrowser =
+    !!data?.anonymous_hash && data.anonymous_hash === actor.hash;
+  if (error || !data || !(ownsAccount || ownsBrowser))
     throw new Error("Audit not found.");
   return data;
 }
