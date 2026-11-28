@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isValidResumeTarget } from "@/lib/gravitas-workspace";
 
 export async function updateSession(
   request: NextRequest,
@@ -56,9 +57,16 @@ export async function updateSession(
   }
 
   if (user && isLoginPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return NextResponse.redirect(url);
+    const requestedTarget = request.nextUrl.searchParams.get("next");
+    // A person who is already signed in may arrive here from an audit report
+    // recovery link. Preserve that safe destination instead of silently
+    // sending them to the editor root (which can begin a new Jump In flow).
+    return NextResponse.redirect(
+      new URL(
+        isValidResumeTarget(requestedTarget) ? requestedTarget : "/",
+        request.url,
+      ),
+    );
   }
 
   return supabaseResponse;
