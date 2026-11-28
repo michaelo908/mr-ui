@@ -3252,6 +3252,7 @@ useEffect(() => {
       const storedResumeTarget = window.localStorage.getItem(
         GRAVITAS_RESUME_MARKER_KEY
       );
+      const requestedResumeTarget = new URLSearchParams(window.location.search).get("resumeTarget");
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
@@ -3261,7 +3262,9 @@ useEffect(() => {
         body: JSON.stringify({
           firstTouch: signalIdentity.firstTouch,
           lastTouch: signalIdentity.lastTouch,
-          resumeTarget: isValidResumeTarget(storedResumeTarget)
+          resumeTarget: isValidResumeTarget(requestedResumeTarget)
+            ? requestedResumeTarget
+            : isValidResumeTarget(storedResumeTarget)
             ? storedResumeTarget
             : undefined,
         }),

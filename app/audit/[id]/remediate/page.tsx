@@ -49,10 +49,10 @@ export default async function Remediate({
           Your saved audit and source context are ready. Remediation is included
           with an active Multirrupt subscription.
         </p>
-        <a className="block text-sky-300 underline" href="/workbench">
+        <a className="block text-sky-300 underline" href={`/workbench?resumeTarget=${encodeURIComponent(`/audit/${id}/remediate?page=${index}${findingTarget}`)}`}>
           Subscribe for US$97 to work on these recommendations
         </a>
-        <p>After purchase, return to this saved audit to continue.</p>
+        <p>After subscribing, you’ll return to this audit work.</p>
         <a href="/audit" className="text-sky-300 underline">
           Return to Audit
         </a>
