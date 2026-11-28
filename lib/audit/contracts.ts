@@ -96,11 +96,16 @@ export function normalizeUrls(values: unknown, kind: AuditKind): string[] {
   const urls = values.map((value) => {
     if (typeof value !== "string" || value.length > 2048)
       throw new Error("Invalid URL.");
-    const u = new URL(
-      /^[a-z][a-z\d+.-]*:/i.test(value.trim())
-        ? value.trim()
-        : `https://${value.trim()}`,
-    );
+    let u: URL;
+    try {
+      u = new URL(
+        /^[a-z][a-z\d+.-]*:/i.test(value.trim())
+          ? value.trim()
+          : `https://${value.trim()}`,
+      );
+    } catch {
+      throw new Error("Enter a valid address for each selected page, or remove any empty page.");
+    }
     if (!["https:", "http:"].includes(u.protocol) || u.username || u.password)
       throw new Error("Only public HTTP and HTTPS pages are supported.");
     u.hash = "";
