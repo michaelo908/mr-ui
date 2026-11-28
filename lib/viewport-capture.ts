@@ -20,6 +20,7 @@ const HTML_TIMEOUT_MS = 15_000;
 const MAX_HTML_BYTES = 5_000_000;
 const MAX_HTML_REDIRECTS = 5;
 const MAX_SUPPORTING_TEXT = 28_000;
+export const AUDIT_MAX_SUPPORTING_TEXT = 50_000;
 const DESKTOP_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
   "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
@@ -225,7 +226,8 @@ async function sliceFullPageCapture(
 
 export async function captureRenderedPage(
   initialUrl: URL,
-  maxViewports = MAX_VIEWPORTS
+  maxViewports = MAX_VIEWPORTS,
+  maxSupportingText = MAX_SUPPORTING_TEXT,
 ) {
   const safeMaxViewports = Math.max(
     1,
@@ -267,10 +269,10 @@ export async function captureRenderedPage(
   return {
     finalUrl,
     title: capture.pageTitle || supportingPage?.title || "",
-    extractedText: extractedText.slice(0, MAX_SUPPORTING_TEXT),
+    extractedText: extractedText.slice(0, maxSupportingText),
     technicalEvidence: supportingPage?.technicalEvidence ?? "Supporting HTML was unavailable. Technical accessibility is unverified.",
     wordCount: extractedText.split(/\s+/).filter(Boolean).length,
-    truncated: extractedText.length > MAX_SUPPORTING_TEXT,
+    truncated: extractedText.length > maxSupportingText,
     images,
   };
 }

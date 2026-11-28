@@ -80,9 +80,9 @@ export function matchingDiscoverySource(source: AuditJob, userId: string, homepa
   return source.urls[0] === homepage ? source.id : null;
 }
 export const BUDGETS = {
-  mini: { input: 12000, output: 2500, reserve: 550000, viewports: 4 },
+  mini: { input: 17000, output: 2500, reserve: 630000, viewports: 4 },
   comprehensive: {
-    input: 80000,
+    input: 100000,
     output: 18000,
     reserve: 4000000,
     viewports: 4,
@@ -135,12 +135,12 @@ export function stageBudget(
   pageCount: number,
   synthesis: boolean,
 ) {
-  if (kind === "mini") return { input: 12000, output: 2500 };
+  if (kind === "mini") return { input: 17000, output: 2500 };
   if (kind === "readiness") return { input: 45000, output: 8000 };
   return synthesis
     ? { input: 15000, output: 5500 }
     : {
-        input: Math.min(13000, Math.floor(65000 / pageCount)),
+        input: Math.min(17000, Math.floor(85000 / pageCount)),
         output: Math.min(4500, Math.floor(12500 / pageCount)),
       };
 }

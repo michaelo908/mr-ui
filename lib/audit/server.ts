@@ -12,7 +12,7 @@ import {
   type AuditKind,
   type AuditSource,
 } from "./contracts";
-import { captureRenderedPage } from "@/lib/viewport-capture";
+import { AUDIT_MAX_SUPPORTING_TEXT, captureRenderedPage } from "@/lib/viewport-capture";
 import { recordSignal } from "@/lib/signals/server";
 
 export function requireAuditEnvironment() {
@@ -278,6 +278,7 @@ async function sourceForPage(
   const rendered = await captureRenderedPage(
     new URL(job.urls[index]),
     BUDGETS[job.kind].viewports,
+    AUDIT_MAX_SUPPORTING_TEXT,
   );
   const source: AuditSource = {
     requestedUrl: job.urls[index],
