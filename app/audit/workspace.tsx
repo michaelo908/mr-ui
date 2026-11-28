@@ -10,9 +10,14 @@ import { createClient } from "@/lib/supabase/client";
 const button =
   "rounded-lg bg-sky-300 px-4 py-2 font-semibold text-neutral-950 disabled:opacity-40";
 async function api(path: string, body?: unknown) {
+  const supabase = createClient();
+  // Validate/refresh a browser-held session before forwarding its bearer token
+  // to the account-owned audit API. A stale access token can otherwise make a
+  // still-recoverable local session look signed out after a page reload.
+  await supabase.auth.getUser();
   const {
     data: { session },
-  } = await createClient().auth.getSession();
+  } = await supabase.auth.getSession();
   const r = await fetch(path, {
     method: body ? "POST" : "GET",
     headers: {
