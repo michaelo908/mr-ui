@@ -73,8 +73,8 @@ export async function POST(req: Request) {
         { error: "Sign in to purchase or use an audit." },
         { status: 401 },
       );
-    let urls = normalizeUrls(body.urls, kind);
-    let contexts = normalizePageContexts(body.contexts, urls);
+    let urls: string[];
+    let contexts: string[];
     let parent: AuditJob | null = null;
     if (kind === "readiness") {
       parent = await ownedAudit(body.parentId);
@@ -87,6 +87,9 @@ export async function POST(req: Request) {
       urls = parent.urls;
       const savedContexts = parent.page_contexts;
       contexts = urls.map((_, index) => savedContexts?.[index] || "");
+    } else {
+      urls = normalizeUrls(body.urls, kind);
+      contexts = normalizePageContexts(body.contexts, urls);
     }
     const grant = await entitlementDetails(actor.user!.id, kind, body.checkout);
     let carrySourceId: string | null = null;
