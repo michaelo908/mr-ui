@@ -128,6 +128,10 @@ export default function AuditWorkspace() {
   >([]);
   const [urls, setUrls] = useState(["https://"]);
   const [contexts, setContexts] = useState([""]);
+  const [suggestions, setSuggestions] = useState<{ url: string; label: string }[]>([]);
+  const [discoveryMessage, setDiscoveryMessage] = useState("");
+  const [discovering, setDiscovering] = useState(false);
+  const discoveryGeneration = useRef(0);
   const [audits, setAudits] = useState<AuditJob[]>([]);
   const [job, setJob] = useState<AuditJob | null>(null);
   const [signedIn, setSignedIn] = useState(false);
@@ -244,6 +248,18 @@ export default function AuditWorkspace() {
       setBusy(false);
     }
   }
+  async function findPages() {
+    const generation = ++discoveryGeneration.current;
+    setDiscovering(true); setDiscoveryMessage(""); setSuggestions([]);
+    try {
+      const data = await api("/api/audit/discover", { url: urls[0] });
+      if (generation !== discoveryGeneration.current) return;
+      setSuggestions(data.pages);
+      if (!data.pages.length) setDiscoveryMessage("No links found on this page. You can still enter pages manually.");
+    } catch (e) {
+      if (generation === discoveryGeneration.current) setDiscoveryMessage(e instanceof Error ? e.message : "Could not find pages. You can still enter them manually.");
+    } finally { if (generation === discoveryGeneration.current) setDiscovering(false); }
+  }
   async function inspect(index: number) {
     try {
       const data = await api(`/api/audit/${job!.id}/source?page=${index}`);
@@ -292,11 +308,12 @@ export default function AuditWorkspace() {
                 {i === 0 ? "Homepage" : `Page ${i + 1}`}
                 <input
                   value={u}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    if (i === 0) { discoveryGeneration.current++; setSuggestions([]); setDiscoveryMessage(""); setDiscovering(false); }
                     setUrls((v) =>
                       v.map((x, n) => (n === i ? e.target.value.replace(/^https:\/\/(?=https?:\/\/)/i, "") : x)),
-                    )
-                  }
+                    );
+                  }}
                   type="url"
                   placeholder="https://example.com"
                   disabled={busy}
@@ -320,6 +337,17 @@ export default function AuditWorkspace() {
                 />
               </label>
             ))}
+          </div>
+          <div className="mb-6 border-t border-[#59604e] pt-5">
+            <button type="button" disabled={busy || discovering || !urls[0] || /^https?:\/\/$/i.test(urls[0].trim())} onClick={() => void findPages()} className="rounded-lg border border-neutral-600 px-4 py-2 disabled:opacity-40">
+              {discovering ? "Finding pages…" : "Find pages on this site"}
+            </button>
+            <p className="mt-2 text-sm text-neutral-400">We’ll look for links on this page. Choose up to four more pages, or enter them yourself.</p>
+            {discoveryMessage && <p className="mt-3 text-sm text-neutral-300" role="status">{discoveryMessage}</p>}
+            {suggestions.length > 0 && <ul className="mt-4 max-h-72 space-y-2 overflow-auto">{suggestions.map((page) => {
+              const selected = urls.some((u) => { try { return new URL(u).toString().replace(/\/$/, '') === page.url.replace(/\/$/, ''); } catch { return false; } });
+              return <li key={page.url}><button type="button" disabled={busy || selected || (urls.length >= 5 && !urls.slice(1).some(u => !u.trim() || /^https?:\/\/$/i.test(u.trim())))} onClick={() => { setUrls(v => { const blank = v.findIndex((u, n) => n > 0 && (!u.trim() || /^https?:\/\/$/i.test(u.trim()))); if (blank >= 0) return v.map((u, n) => n === blank ? page.url : u); return [...v, page.url]; }); setContexts(v => { const blank = urls.findIndex((u, n) => n > 0 && (!u.trim() || /^https?:\/\/$/i.test(u.trim()))); return blank >= 0 ? v.map((c, n) => n === blank ? '' : c) : [...v, '']; }); }} className="w-full rounded border border-neutral-700 p-3 text-left text-sm hover:border-[#dbfb71] disabled:opacity-50"><span className="font-semibold">{selected ? 'Added · ' : '+ '}{page.label}</span><span className="block break-all text-neutral-400">{page.url}</span></button></li>;
+            })}</ul>}
           </div>
           <p className="mb-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
             See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
