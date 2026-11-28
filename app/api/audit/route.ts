@@ -118,7 +118,11 @@ export async function POST(req: Request) {
       p_source: carrySourceId,
       p_contexts: contexts,
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (kind === "comprehensive" && !body.checkout && error.message === "Audit entitlement unavailable")
+        throw new Error("Your included audit is unavailable or has already been used for this billing period.");
+      throw new Error(error.message);
+    }
     await auditSignal("audit.started", {
       id: data,
       kind,
