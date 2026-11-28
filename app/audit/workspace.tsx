@@ -37,10 +37,12 @@ function Report({
   report,
   job,
   onSource,
+  reportPage,
 }: {
   report: AuditReport;
   job: AuditJob;
   onSource: (index: number) => void;
+  reportPage?: number;
 }) {
   return (
     <section className="space-y-6">
@@ -92,9 +94,9 @@ function Report({
             </div>
             <a
               className="mt-4 inline-block text-sky-300 underline"
-              href={`/audit/${job.id}/remediate?page=${f.evidence[0].page - 1}`}
+              href={`/audit/${job.id}/remediate?page=${f.evidence[0].page - 1}&finding=${i}&report=${reportPage === undefined ? "summary" : reportPage}`}
             >
-              Work on this page
+              Work on this finding
             </a>
           </article>
         ))}
@@ -470,6 +472,13 @@ export default function AuditWorkspace() {
               </button>
             )}
             {job.result && (
+              <div className="rounded-xl border border-sky-700 p-5">
+                <h3 className="font-semibold">Work on the whole page</h3>
+                <p className="my-2 text-sm text-neutral-300">When findings affect the overall narrative, work with them together while preserving what already works. Choose a saved page to bring its audit guidance into the subscription editor.</p>
+                <div className="flex flex-wrap gap-3">{job.urls.map((url, i) => <a key={url} className="text-sky-300 underline" href={`/audit/${job.id}/remediate?page=${i}`}>Work on page {i + 1}</a>)}</div>
+              </div>
+            )}
+            {job.result && (
               <Report
                 report={job.result}
                 job={job}
@@ -489,6 +498,7 @@ export default function AuditWorkspace() {
                     report={r}
                     job={job}
                     onSource={(n) => void inspect(n)}
+                    reportPage={i}
                   />
                 </div>
               </details>

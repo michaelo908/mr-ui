@@ -67,7 +67,7 @@ export function isCadenceMode(value: unknown): value is CadenceMode {
 }
 
 export function isValidResumeTarget(value: unknown): value is string {
-  return value === GRAVITAS_RESUME_TARGET || value === "/audit" || (typeof value === "string" && /^\/audit\/[a-f0-9-]{36}\/remediate\?page=[0-4]$/.test(value));
+  return value === GRAVITAS_RESUME_TARGET || value === "/audit" || (typeof value === "string" && /^\/audit\/[a-f0-9-]{36}\/remediate\?page=[0-4](?:&finding=\d+&report=(?:summary|\d+))?$/.test(value));
 }
 
 export function isValidWorkspaceSnapshot(
