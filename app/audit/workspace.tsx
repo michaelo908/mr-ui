@@ -126,7 +126,7 @@ export default function AuditWorkspace() {
   const [purchases, setPurchases] = useState<
     { entitlement_key: string; kind: AuditKind; parent_id: string | null }[]
   >([]);
-  const [urls, setUrls] = useState([""]);
+  const [urls, setUrls] = useState(["https://"]);
   const [contexts, setContexts] = useState([""]);
   const [audits, setAudits] = useState<AuditJob[]>([]);
   const [job, setJob] = useState<AuditJob | null>(null);
@@ -153,11 +153,11 @@ export default function AuditWorkspace() {
     setParentId(q.get("parent"));
     try {
       const saved = sessionStorage.getItem("mr-audit-urls");
-      const savedUrls = saved ? JSON.parse(saved) : [""];
+      const savedUrls = saved ? JSON.parse(saved) : ["https://"];
       const savedContexts = sessionStorage.getItem("mr-audit-contexts");
       const restoredContexts = savedContexts ? JSON.parse(savedContexts) : [];
       if (Array.isArray(savedUrls)) {
-        setUrls(savedUrls);
+        setUrls(savedUrls.map((value) => typeof value === "string" && value.trim() ? value : "https://"));
         setContexts(
           savedUrls.map((_, index) =>
             Array.isArray(restoredContexts) && typeof restoredContexts[index] === "string"
@@ -294,7 +294,7 @@ export default function AuditWorkspace() {
                   value={u}
                   onChange={(e) =>
                     setUrls((v) =>
-                      v.map((x, n) => (n === i ? e.target.value : x)),
+                      v.map((x, n) => (n === i ? e.target.value.replace(/^https:\/\/(?=https?:\/\/)/i, "") : x)),
                     )
                   }
                   type="url"
@@ -329,7 +329,7 @@ export default function AuditWorkspace() {
               <button
                 disabled={busy}
                 onClick={() => {
-                  setUrls((v) => [...v, ""]);
+                  setUrls((v) => [...v, "https://"]);
                   setContexts((v) => [...v, ""]);
                 }}
                 className="rounded-lg border border-neutral-600 px-4 py-2"
@@ -351,7 +351,7 @@ export default function AuditWorkspace() {
             )}
             <button
               className={button}
-              disabled={busy || accountLoading || !urls[0]}
+              disabled={busy || accountLoading || !/^(?:https?:\/\/)?[^/:\s]+(?=[:/?#]|$)/i.test(urls[0]) || /^https?:\/\/$/i.test(urls[0].trim())}
               onClick={() => signedIn ? void purchase("mini") : window.location.assign("/login?next=%2Faudit")}
             >
               Reader Discovery Audit · US$5
