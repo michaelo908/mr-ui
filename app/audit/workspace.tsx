@@ -8,7 +8,7 @@ import type {
 } from "@/lib/audit/contracts";
 import { createClient } from "@/lib/supabase/client";
 const button =
-  "rounded-lg bg-sky-300 px-4 py-2 font-semibold text-neutral-950 disabled:opacity-40";
+  "rounded-full bg-[#dbfb71] px-5 py-3 font-semibold text-[#15170e] transition hover:bg-white disabled:opacity-40";
 async function api(path: string, body?: unknown) {
   const supabase = createClient();
   // Validate/refresh a browser-held session before forwarding its bearer token
@@ -46,16 +46,17 @@ function Report({
 }) {
   return (
     <section className="space-y-6">
-      <p className="text-lg leading-relaxed">{report.summary}</p>
+      <p className="border-l-2 border-[#dbfb71] pl-5 font-serif text-xl leading-relaxed text-[#f2eee5] sm:text-2xl">{report.summary}</p>
       <dl className="grid gap-3 sm:grid-cols-2">
-        {report.profile.map((p) => (
+        {report.profile.map((p, i) => (
           <div
             key={p.dimension}
-            className="rounded-xl border border-neutral-700 p-4"
+            className="border-t border-[#555b4d] py-5"
           >
-            <dt className="font-semibold">
+            <dt className="font-serif text-xl font-semibold">
+              <span className="mr-3 font-sans text-xs font-normal tracking-widest text-[#dbfb71]">{String(i + 1).padStart(2, "0")}</span>
               {p.dimension}{" "}
-              <span className="block text-sm text-sky-300">{p.level}</span>
+              <span className="mt-2 block font-sans text-xs uppercase tracking-widest text-[#dbfb71]">{p.level}</span>
             </dt>
             <dd className="mt-2 text-sm text-neutral-300">{p.rationale}</dd>
           </div>
@@ -63,8 +64,9 @@ function Report({
       </dl>
       <div className="space-y-4">
         {report.findings.map((f, i) => (
-          <article key={i} className="rounded-xl bg-neutral-900 p-5">
-            <h3 className="text-lg font-semibold">{f.title}</h3>
+          <article key={i} className="border-t border-[#555b4d] py-7">
+            <p className="mb-3 text-xs uppercase tracking-[.25em] text-[#dbfb71]">Finding {String(i + 1).padStart(2, "0")}</p>
+            <h3 className="font-serif text-2xl leading-tight text-[#f2eee5] sm:text-3xl">{f.title}</h3>
             <p className="mt-2 text-neutral-300">{f.consequence}</p>
             <p className="mt-3">
               <strong>Remedy: </strong>
@@ -102,8 +104,8 @@ function Report({
         ))}
       </div>
       {report.beyond_homepage && (
-        <aside className="rounded-xl border border-sky-700 p-5">
-          <h3 className="font-semibold">Beyond the Homepage</h3>
+        <aside className="border border-[#dbfb71]/40 bg-[#dbfb71]/5 p-6">
+          <h3 className="font-serif text-2xl text-[#dbfb71]">Beyond the Homepage</h3>
           <p className="mt-2">{report.beyond_homepage}</p>
         </aside>
       )}
@@ -257,26 +259,28 @@ export default function AuditWorkspace() {
     else window.location.assign(href);
   }
   return (
-    <main className="min-h-screen bg-neutral-950 px-5 py-10 text-neutral-100">
+    <main className="min-h-screen bg-[#151813] px-5 py-10 text-[#eeeae0]">
       <div className="mx-auto max-w-5xl space-y-10">
-        <header>
+        <header className="relative overflow-hidden border-b border-[#666e59] pb-12">
           <a href="/workbench" className="text-sm text-neutral-400 underline">
             ← Multirrupt editor
           </a>
-          <p className="mt-8 text-xs uppercase tracking-widest text-sky-300">
-            Multirrupt · Reader Side Audit V1.0 · Staging
+          <p className="mt-12 text-xs uppercase tracking-[.3em] text-[#dbfb71]">
+            Reader Side · Audit / 01 · Staging
           </p>
-          <h1 className="mt-3 text-4xl font-semibold">
-            How does your website read?
+          <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[.98] tracking-tight sm:text-7xl">
+            Your website, <span className="italic text-[#dbfb71]">from the reader’s side.</span>
           </h1>
-          <p className="mt-4 max-w-2xl text-neutral-300">
+          <p className="mt-7 max-w-2xl text-lg leading-relaxed text-[#c2c7b9]">
             Examine how your pages build understanding, trust and a clear way
             forward. Start with a US$5 homepage audit, or select up to five
             pages for a comprehensive assessment.
           </p>
+          <p className="mt-9 text-xs uppercase tracking-[.2em] text-[#aeb6a4]">Powered by <span className="font-bold text-[#eeeae0]">Multirrupt</span></p>
         </header>
-        <section className="rounded-2xl border border-neutral-800 p-6">
-          <h2 className="text-xl font-semibold">Your selected pages</h2>
+        <section className="border border-[#59604e] bg-[#1d211a] p-6 sm:p-8">
+          <p className="mb-3 text-xs uppercase tracking-[.25em] text-[#dbfb71]">Begin here / 01</p>
+          <h2 className="font-serif text-3xl">Your selected pages</h2>
           <p className="mt-2 text-sm text-neutral-400">
             Homepage first. We examine only these URLs; we do not crawl your
             site. Capture and evidence limits are shown in your report.
