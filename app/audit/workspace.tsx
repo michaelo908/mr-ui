@@ -127,6 +127,7 @@ export default function AuditWorkspace() {
   const [audits, setAudits] = useState<AuditJob[]>([]);
   const [job, setJob] = useState<AuditJob | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [accountLoading, setAccountLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [source, setSource] = useState<AuditSource | null>(null);
@@ -165,7 +166,8 @@ export default function AuditWorkspace() {
     void api("/api/audit/claim", {})
       .catch(() => {})
       .then(refresh)
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(e.message))
+      .finally(() => setAccountLoading(false));
   }, []);
   async function run(initial: AuditJob) {
     if (running.current) return;
@@ -339,7 +341,7 @@ export default function AuditWorkspace() {
             )}
             <button
               className={button}
-              disabled={busy || !urls[0]}
+              disabled={busy || accountLoading || !urls[0]}
               onClick={() => signedIn ? void purchase("mini") : window.location.assign("/login?next=%2Faudit")}
             >
               Homepage reader audit · US$5
@@ -356,7 +358,9 @@ export default function AuditWorkspace() {
               rollover. Failed runs do not consume the allowance.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              {signedIn ? (
+              {accountLoading ? (
+                <p className="text-sm text-neutral-400" role="status">Checking your account and saved audits…</p>
+              ) : signedIn ? (
                 <>
                   <button
                     className={button}
@@ -547,7 +551,7 @@ export default function AuditWorkspace() {
           <h2 className="text-xl font-semibold">Saved audits</h2>
           <p className="mt-2 text-sm text-neutral-400">
             Reopening a completed report does not run another analysis.
-            {!signedIn &&
+            {!accountLoading && !signedIn &&
               " Sign in to retain audits in your account; anonymous access depends on this browser's cookie."}
           </p>
           <ul className="mt-4 space-y-2">
