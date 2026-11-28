@@ -1,7 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function updateSession(request: NextRequest) {
+export async function updateSession(
+  request: NextRequest,
+  { requireUser = true }: { requireUser?: boolean } = {},
+) {
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -40,7 +43,13 @@ export async function updateSession(request: NextRequest) {
   const isAuthRoute = pathname.startsWith("/auth");
   const isStripeWebhook = pathname === "/api/stripe/webhook";
 
-  if (!user && !isLoginPage && !isAuthRoute && !isStripeWebhook) {
+  if (
+    requireUser &&
+    !user &&
+    !isLoginPage &&
+    !isAuthRoute &&
+    !isStripeWebhook
+  ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

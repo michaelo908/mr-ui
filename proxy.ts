@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
@@ -26,7 +26,11 @@ export async function proxy(request: NextRequest) {
   );
 
   if (isPublicRoute) {
-    return NextResponse.next();
+    // Public audit and acquisition pages must remain reachable before sign-in,
+    // but an existing Supabase session still needs its cookies refreshed. If we
+    // bypass the refresh here, a signed-in reader can start an audit and then
+    // appear signed out when they reload to reopen the saved report.
+    return await updateSession(request, { requireUser: false });
   }
 
   return await updateSession(request);
