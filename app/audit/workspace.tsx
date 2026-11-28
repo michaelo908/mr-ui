@@ -321,6 +321,9 @@ export default function AuditWorkspace() {
               </label>
             ))}
           </div>
+          <p className="mb-4 max-w-2xl font-serif text-xl leading-relaxed text-[#f2eee5]">
+            See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
+          </p>
           <div className="flex flex-wrap gap-3">
             {urls.length < 5 && (
               <button
@@ -354,7 +357,11 @@ export default function AuditWorkspace() {
               Homepage reader audit · US$5
             </button>
           </div>
-          <p className="mt-3 text-sm text-neutral-300">Your homepage audit includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. Each paid mini provides one US$5 credit toward a comprehensive audit; credits do not stack. If you upgrade after it is complete, its saved homepage evidence and findings carry into the full audit.</p>
+          <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just US$5 — credited toward a comprehensive audit if you decide to go further.</p>
+          <details className="mt-3 text-sm text-neutral-400">
+            <summary className="cursor-pointer">What’s included and how the credit works</summary>
+            <p className="mt-2">Your mini includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One US$5 mini credit can be applied to a comprehensive audit; credits do not stack. When you upgrade a completed mini, its saved homepage evidence and findings carry forward.</p>
+          </details>
           <div className="mt-6 border-t border-neutral-800 pt-5">
             <p className="text-sm text-neutral-300">
               Comprehensive audit · US$59 · up to five URLs · individual
