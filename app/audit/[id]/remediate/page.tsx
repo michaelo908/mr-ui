@@ -75,5 +75,14 @@ export default async function Remediate({
     synthesis: job.result,
   });
   await auditSignal("audit.remediation_opened", job, { page: index + 1 });
-  return <GravitasApp auditHandoff={{ id: job.id, source, context, focus: selectedFinding?.title || null }} />;
+  const pageReport = job.reports[index] || job.result;
+  const guidance = {
+    summary: pageReport?.summary || "",
+    selectedFinding,
+    findings: pageReport?.findings.filter((finding) =>
+      finding.evidence.some((evidence) => evidence.page === index + 1),
+    ) || [],
+    readerContext: job.page_contexts?.[index] || "",
+  };
+  return <GravitasApp auditHandoff={{ id: job.id, source, context, focus: selectedFinding?.title || null, guidance }} />;
 }

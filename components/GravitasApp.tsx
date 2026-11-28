@@ -2015,7 +2015,7 @@ export default function GravitasApp({
   embedded?: boolean;
   requireAuthBeforeAnalysis?: boolean;
   handoffToken?: string;
-  auditHandoff?: { id: string; source: import("@/lib/audit/contracts").AuditSource; context: string; focus?: string | null };
+  auditHandoff?: { id: string; source: import("@/lib/audit/contracts").AuditSource; context: string; focus?: string | null; guidance: { summary: string; selectedFinding: import("@/lib/audit/contracts").Finding | null; findings: import("@/lib/audit/contracts").Finding[]; readerContext: string } };
 }) {
   const isJumpIn = experience === "jump-in";
 
@@ -3963,7 +3963,15 @@ if (urlSourceImages.length > 0) {
                 See the narrative from the other side.
               </div>
             )}
-            {auditHandoff ? <aside className="my-4 rounded-xl border border-sky-800 p-4 text-sm"><p className="font-semibold">Saved audit context is available for {auditHandoff.source.title}.</p><p className="mt-2 text-sky-200">{auditHandoff.focus ? `Focus: ${auditHandoff.focus}` : "Focus: the whole page and its narrative flow"}</p><p className="mt-2 text-neutral-400">Loading this page replaces the current editor workspace. The saved audit remains available.</p><button disabled={isLoading || paidWorkspaceHydration === "hydrating"} className="mt-3 rounded bg-sky-300 px-3 py-2 font-semibold text-neutral-950 disabled:opacity-40" onClick={() => { onClear(); const source=auditHandoff.source; setInputMode("url"); setUrlDraft(source.finalUrl); setImportedUrl({requestedUrl:source.finalUrl,source:{id:`audit-${auditHandoff.id}`,type:"url",title:source.title,originalLocation:source.finalUrl,extractedText:source.text,wordCount:source.text.split(/\s+/).length,truncated:source.truncated,captureMode:"rendered-viewports",images:source.images.map((dataUrl,i)=>({id:`audit-viewport-${i}`,type:"image",role:"viewport",title:`Viewport ${i+1}`,dataUrl,order:i}))}}); setAuditSourceLoaded(true); }}>Load saved page for remediation</button><details className="mt-3"><summary>View audit guidance</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs">{auditHandoff.context}</pre></details><a className="mt-3 block text-sky-300 underline" href="/audit">Return to saved audit</a></aside> : null}
+            {auditHandoff ? <aside className="my-4 rounded-xl border border-sky-800 p-4 text-sm"><p className="font-semibold">Saved audit context is available for {auditHandoff.source.title}.</p><p className="mt-2 text-sky-200">{auditHandoff.focus ? `Focus: ${auditHandoff.focus}` : "Focus: the whole page and its narrative flow"}</p><p className="mt-2 text-neutral-400">Loading this page replaces the current editor workspace. The saved audit remains available.</p><button disabled={isLoading || paidWorkspaceHydration === "hydrating"} className="mt-3 rounded bg-sky-300 px-3 py-2 font-semibold text-neutral-950 disabled:opacity-40" onClick={() => { onClear(); const source=auditHandoff.source; setInputMode("url"); setUrlDraft(source.finalUrl); setImportedUrl({requestedUrl:source.finalUrl,source:{id:`audit-${auditHandoff.id}`,type:"url",title:source.title,originalLocation:source.finalUrl,extractedText:source.text,wordCount:source.text.split(/\s+/).length,truncated:source.truncated,captureMode:"rendered-viewports",images:source.images.map((dataUrl,i)=>({id:`audit-viewport-${i}`,type:"image",role:"viewport",title:`Viewport ${i+1}`,dataUrl,order:i}))}}); setAuditSourceLoaded(true); }}>Load saved page for remediation</button><details className="mt-3"><summary>View audit guidance</summary><div className="mt-3 space-y-4 text-sm leading-relaxed text-neutral-200">
+  {auditHandoff.guidance.readerContext && <p><strong>Reader context:</strong> {auditHandoff.guidance.readerContext}</p>}
+  {auditHandoff.guidance.summary && <p>{auditHandoff.guidance.summary}</p>}
+  {auditHandoff.guidance.selectedFinding ? (
+    <div><p className="font-semibold text-sky-200">{auditHandoff.guidance.selectedFinding.title}</p><p className="mt-2"><strong>Why it matters:</strong> {auditHandoff.guidance.selectedFinding.consequence}</p><p className="mt-2"><strong>Suggested direction:</strong> {auditHandoff.guidance.selectedFinding.remedy}</p></div>
+  ) : auditHandoff.guidance.findings.length > 0 ? (
+    <div><p className="font-semibold text-sky-200">Findings for this page</p><ul className="mt-2 list-disc space-y-2 pl-5">{auditHandoff.guidance.findings.map((finding, index) => <li key={index}><strong>{finding.title}</strong> — {finding.remedy}</li>)}</ul></div>
+  ) : <p>Open the saved audit for the full findings and evidence.</p>}
+</div></details><a className="mt-3 block text-sky-300 underline" href="/audit">Return to saved audit</a></aside> : null}
             {!isJumpIn && process.env.NEXT_PUBLIC_AUDIT_ENABLED === "true" ? <a className="mt-3 block text-sky-300 underline" href="/audit">Audit · saved website assessments</a> : null}
             {!showSimpleJumpIn ? (<>
             <div className="mt-2 text-[10px] font-medium uppercase tracking-[0.16em] text-neutral-600">
