@@ -303,9 +303,13 @@ export default function AuditWorkspace() {
           </p>
           <div className="my-5 space-y-3">
             {urls.map((u, i) => (
-              <label key={i} className="block text-sm">
-                {i === 0 ? "Homepage" : `Page ${i + 1}`}
+              <div key={i} className="block text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor={`audit-url-${i}`}>{i === 0 ? "Homepage" : `Page ${i + 1}`}</label>
+                  {i > 0 && <button type="button" disabled={busy} aria-label={`Remove page ${i + 1}`} title={`Remove page ${i + 1}`} onClick={() => { setUrls(v => v.filter((_, n) => n !== i)); setContexts(v => v.filter((_, n) => n !== i)); }} className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-600 text-xl leading-none text-neutral-300 transition hover:border-[#dbfb71] hover:text-[#dbfb71] disabled:opacity-40">×</button>}
+                </div>
                 <input
+                  id={`audit-url-${i}`}
                   value={u}
                   onChange={(e) => {
                     if (i === 0) { discoveryGeneration.current++; setSuggestions([]); setDiscoveryMessage(""); setDiscovering(false); }
@@ -318,11 +322,12 @@ export default function AuditWorkspace() {
                   disabled={busy}
                   className="mt-1 block w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                 />
-                <span className="mt-3 block text-neutral-400">
+                <label htmlFor={`audit-context-${i}`} className="mt-3 block text-neutral-400">
                   What should this page help its reader understand, feel, or do?{" "}
                   <span className="text-neutral-500">Optional</span>
-                </span>
+                </label>
                 <textarea
+                  id={`audit-context-${i}`}
                   value={contexts[i] || ""}
                   onChange={(e) =>
                     setContexts((v) =>
@@ -334,7 +339,7 @@ export default function AuditWorkspace() {
                   placeholder="For example: reassure an existing customer, introduce a high-consideration offer, or invite a warm reader to apply."
                   className="mt-1 block min-h-24 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                 />
-              </label>
+              </div>
             ))}
           </div>
           <div className="mb-6 border-t border-[#59604e] pt-5">
@@ -362,18 +367,6 @@ export default function AuditWorkspace() {
                 className="rounded-lg border border-neutral-600 px-4 py-2"
               >
                 Add a page
-              </button>
-            )}
-            {urls.length > 1 && (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  setUrls((v) => v.slice(0, -1));
-                  setContexts((v) => v.slice(0, -1));
-                }}
-                className="px-4 py-2 text-neutral-400"
-              >
-                Remove last page
               </button>
             )}
             <button
