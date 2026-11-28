@@ -52,7 +52,7 @@ export async function POST(req: Request) {
                 name:
                   kind === "mini" ? "Multirrupt Homepage Reader Audit" : kind === "comprehensive"
                     ? "Multirrupt Reader Side Audit — up to five URLs"
-                    : "Multirrupt AI Answer Readiness",
+                    : "Reader Side AI Answer Readiness",
               },
             },
           },

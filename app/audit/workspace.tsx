@@ -421,7 +421,7 @@ export default function AuditWorkspace() {
                 >
                   Start purchased{" "}
                   {paidKind === "readiness"
-                    ? "AI readiness assessment"
+                    ? "Reader Side AI Answer Readiness"
                     : "audit"}
                 </button>
               )}
@@ -475,7 +475,7 @@ export default function AuditWorkspace() {
                 {job.kind === "mini"
                   ? "Reader Discovery Audit"
                   : job.kind === "readiness"
-                    ? "AI Answer Readiness"
+                    ? "Reader Side AI Answer Readiness"
                     : "Reader Side Comprehensive Audit"}
               </h2>
               <span role="status" className="text-sm text-neutral-400">
@@ -543,7 +543,7 @@ export default function AuditWorkspace() {
             ))}
             {job.status === "completed" && job.kind === "comprehensive" && (
               <aside className="rounded-xl border border-neutral-700 p-5">
-                <h3 className="font-semibold">AI Answer Readiness · US$29</h3>
+                <h3 className="font-semibold">Reader Side AI Answer Readiness · US$29</h3>
                 <p className="my-3 text-sm text-neutral-300">
                   Assess accessibility, semantic clarity, answer sufficiency,
                   contextual independence, evidential authority and semantic
@@ -555,7 +555,7 @@ export default function AuditWorkspace() {
                   disabled={busy}
                   onClick={() => void purchase("readiness", job.id)}
                 >
-                  Add AI Answer Readiness
+                  Add Reader Side AI Answer Readiness
                 </button>
               </aside>
             )}
@@ -617,7 +617,7 @@ export default function AuditWorkspace() {
                 >
                   <span className="break-all">{a.urls[0]}</span>
                   <span className="mt-1 block text-sm text-neutral-400">
-                    {a.kind === "mini" ? "Reader Discovery Audit" : a.kind === "comprehensive" ? "Reader Side Comprehensive Audit" : "AI Answer Readiness"} · {a.status} ·{" "}
+                    {a.kind === "mini" ? "Reader Discovery Audit" : a.kind === "comprehensive" ? "Reader Side Comprehensive Audit" : "Reader Side AI Answer Readiness"} · {a.status} ·{" "}
                     {new Date(a.created_at).toLocaleDateString()}
                   </span>
                 </button>

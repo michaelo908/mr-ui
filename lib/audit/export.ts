@@ -4,7 +4,7 @@ function title(job: AuditJob) {
   return job.kind === "mini"
     ? "Reader Discovery Audit"
     : job.kind === "readiness"
-      ? "AI Answer Readiness"
+      ? "Reader Side AI Answer Readiness"
       : "Reader Side Comprehensive Audit";
 }
 function reportMarkdown(report: AuditReport, heading: string) {
