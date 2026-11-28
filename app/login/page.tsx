@@ -98,10 +98,10 @@ export default function LoginPage() {
       if (handledHash) return;
 
       const {
-        data: { session },
-      } = await supabase.auth.getSession();
+        data: { user },
+      } = await supabase.auth.getUser();
 
-      if (mounted && session) {
+      if (mounted && user) {
         window.location.href = getValidatedNextTarget();
       }
     }
@@ -110,11 +110,16 @@ export default function LoginPage() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
 
       if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
-        window.location.href = getValidatedNextTarget();
+        // A cached session object may contain an expired token. Verify it (and
+        // allow the client to refresh it) before redirecting away from login.
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (mounted && user) window.location.href = getValidatedNextTarget();
       }
     });
 
