@@ -200,7 +200,7 @@ export async function entitlementDetails(
     return { key: data.entitlement_key, sourceAuditId: data.source_audit_id };
   }
   if (kind !== "comprehensive")
-    throw new Error(kind === "mini" ? "Purchase a homepage audit to continue." : "Purchase AI Answer Readiness to continue.");
+    throw new Error(kind === "mini" ? "Purchase a Reader Discovery Audit to continue." : "Purchase AI Answer Readiness to continue.");
   const access = await authenticatedLifecycle();
   if (
     !access ||

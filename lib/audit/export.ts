@@ -2,10 +2,10 @@ import type { AuditJob, AuditReport } from "./contracts";
 
 function title(job: AuditJob) {
   return job.kind === "mini"
-    ? "Homepage mini audit"
+    ? "Reader Discovery Audit"
     : job.kind === "readiness"
       ? "AI Answer Readiness"
-      : "Comprehensive audit";
+      : "Reader Side Comprehensive Audit";
 }
 function reportMarkdown(report: AuditReport, heading: string) {
   return [

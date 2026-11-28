@@ -274,8 +274,8 @@ export default function AuditWorkspace() {
           </h1>
           <p className="mt-7 max-w-2xl text-xl font-bold leading-relaxed text-[#f2eee5]">
             Examine how your pages build understanding, trust and a clear way
-            forward. Start with a US$5 homepage audit, or select up to five
-            pages for a comprehensive assessment.
+            forward. Start with the US$5 Reader Discovery Audit, or select up to five
+            pages for a Reader Side Comprehensive Audit.
           </p>
           <p className="mt-9 text-xs uppercase tracking-[.2em] text-[#aeb6a4]">Powered by <span className="font-bold text-[#eeeae0]">Multirrupt</span></p>
         </header>
@@ -354,10 +354,10 @@ export default function AuditWorkspace() {
               disabled={busy || accountLoading || !urls[0]}
               onClick={() => signedIn ? void purchase("mini") : window.location.assign("/login?next=%2Faudit")}
             >
-              Homepage reader audit · US$5
+              Reader Discovery Audit · US$5
             </button>
           </div>
-          <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just US$5 — credited toward a comprehensive audit if you decide to go further.</p>
+          <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just US$5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
           <details className="mt-3 text-sm text-neutral-400">
             <summary className="cursor-pointer">What’s included and how the credit works</summary>
             <p className="mt-2">Your mini includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One US$5 mini credit can be applied to a comprehensive audit; credits do not stack. When you upgrade a completed mini, its saved homepage evidence and findings carry forward.</p>
@@ -373,7 +373,7 @@ export default function AuditWorkspace() {
                     disabled={busy}
                     onClick={() => void purchase("comprehensive")}
                   >
-                    Comprehensive audit · US$59
+                    Reader Side Comprehensive Audit · US$59
                   </button>
                   <button
                     className="rounded-lg border border-neutral-600 px-4 py-2"
@@ -385,7 +385,7 @@ export default function AuditWorkspace() {
                 </>
               ) : (
                 <a className={button} href="/login?next=%2Faudit">
-                  Comprehensive audit · US$59
+                  Reader Side Comprehensive Audit · US$59
                 </a>
               )}
               {checkout && (
@@ -448,10 +448,10 @@ export default function AuditWorkspace() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-2xl font-semibold">
                 {job.kind === "mini"
-                  ? "Homepage mini audit"
+                  ? "Reader Discovery Audit"
                   : job.kind === "readiness"
                     ? "AI Answer Readiness"
-                    : "Comprehensive audit"}
+                    : "Reader Side Comprehensive Audit"}
               </h2>
               <span role="status" className="text-sm text-neutral-400">
                 {busy ? `Processing · ${job.step} steps saved` : job.status}
@@ -590,7 +590,7 @@ export default function AuditWorkspace() {
                 >
                   <span className="break-all">{a.urls[0]}</span>
                   <span className="mt-1 block text-sm text-neutral-400">
-                    {a.kind} · {a.status} ·{" "}
+                    {a.kind === "mini" ? "Reader Discovery Audit" : a.kind === "comprehensive" ? "Reader Side Comprehensive Audit" : "AI Answer Readiness"} · {a.status} ·{" "}
                     {new Date(a.created_at).toLocaleDateString()}
                   </span>
                 </button>
