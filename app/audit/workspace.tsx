@@ -262,7 +262,7 @@ export default function AuditWorkspace() {
     <main className="min-h-screen bg-[#151813] px-5 py-10 text-[#eeeae0]">
       <div className="mx-auto max-w-5xl space-y-10">
         <header className="relative isolate overflow-hidden border-b border-[#666e59] pb-12">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,#151813_0%,rgba(21,24,19,0.92)_38%,rgba(21,24,19,0.35)_100%),url('/reader-side-hero.png')] bg-cover bg-[center_right] opacity-80" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,#151813_0%,rgba(21,24,19,0.96)_30%,rgba(21,24,19,0.25)_78%),url('/reader-side-discovery.png')] bg-cover bg-[center_right]" />
           <a href="/workbench" className="text-sm text-neutral-400 underline">
             ← Multirrupt editor
           </a>
