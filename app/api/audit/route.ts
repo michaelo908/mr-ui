@@ -5,6 +5,7 @@ import {
   normalizePageContexts,
   normalizeUrls,
   type AuditKind,
+  type AuditJob,
 } from "@/lib/audit/contracts";
 import {
   auditAdmin,
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
       );
     let urls = normalizeUrls(body.urls, kind);
     let contexts = normalizePageContexts(body.contexts, urls);
-    let parent = null;
+    let parent: AuditJob | null = null;
     if (kind === "readiness") {
       parent = await ownedAudit(body.parentId);
       if (
@@ -84,7 +85,8 @@ export async function POST(req: Request) {
       )
         throw new Error("Select your completed comprehensive audit.");
       urls = parent.urls;
-      contexts = parent.page_contexts || urls.map(() => "");
+      const savedContexts = parent.page_contexts;
+      contexts = urls.map((_, index) => savedContexts?.[index] || "");
     }
     const grant = await entitlementDetails(actor.user!.id, kind, body.checkout);
     let carrySourceId: string | null = null;
