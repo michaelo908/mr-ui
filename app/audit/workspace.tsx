@@ -321,7 +321,7 @@ export default function AuditWorkspace() {
               </label>
             ))}
           </div>
-          <p className="mb-4 max-w-2xl font-serif text-xl leading-relaxed text-[#f2eee5]">
+          <p className="mb-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
             See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
           </p>
           <div className="flex flex-wrap gap-3">
@@ -401,7 +401,7 @@ export default function AuditWorkspace() {
                 </button>
               )}
             </div>
-            <p className="mt-4 max-w-2xl font-serif text-xl leading-relaxed text-[#f2eee5]">
+            <p className="mt-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
               See how your pages work together — and discover what will make the whole journey clearer and more compelling.
             </p>
             <p className="mt-2 text-sm text-neutral-300">Up to five pages. A clear plan for what to improve first.</p>
