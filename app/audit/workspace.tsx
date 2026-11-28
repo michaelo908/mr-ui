@@ -272,7 +272,7 @@ export default function AuditWorkspace() {
           <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[.98] tracking-tight sm:text-7xl">
             Your website, <span className="italic text-[#dbfb71]">from the reader’s side.</span>
           </h1>
-          <p className="mt-7 max-w-2xl text-lg leading-relaxed text-[#c2c7b9]">
+          <p className="mt-7 max-w-2xl text-xl font-bold leading-relaxed text-[#f2eee5]">
             Examine how your pages build understanding, trust and a clear way
             forward. Start with a US$5 homepage audit, or select up to five
             pages for a comprehensive assessment.
