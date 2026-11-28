@@ -7,6 +7,7 @@ import type {
   AuditSource,
 } from "@/lib/audit/contracts";
 import { createClient } from "@/lib/supabase/client";
+import { normalizeUrls } from "@/lib/audit/contracts";
 const button =
   "rounded-full bg-[#dbfb71] px-5 py-3 font-semibold text-[#15170e] transition hover:bg-white disabled:opacity-40";
 async function api(path: string, body?: unknown) {
@@ -232,6 +233,7 @@ export default function AuditWorkspace() {
     setError("");
     setBusy(true);
     try {
+      if (kind !== "readiness") normalizeUrls(kind === "mini" ? [urls[0]] : urls, kind);
       sessionStorage.setItem("mr-audit-urls", JSON.stringify(urls));
       sessionStorage.setItem(
         "mr-audit-contexts",
