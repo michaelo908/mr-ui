@@ -135,6 +135,7 @@ export default function AuditWorkspace() {
   const discoveryGeneration = useRef(0);
   const [audits, setAudits] = useState<AuditJob[]>([]);
   const [job, setJob] = useState<AuditJob | null>(null);
+  const reportRef = useRef<HTMLElement>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [accountLoading, setAccountLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -468,7 +469,7 @@ export default function AuditWorkspace() {
           </p>
         )}
         {job && (
-          <section className="space-y-6">
+          <section ref={reportRef} className="scroll-mt-6 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-2xl font-semibold">
                 {job.kind === "mini"
@@ -481,6 +482,7 @@ export default function AuditWorkspace() {
                 {busy ? `Processing · ${job.step} steps saved` : job.status}
               </span>
             </div>
+            <p className="break-all text-xl font-bold text-[#eeeae0]">{job.urls[0]}</p>
             {job.failure && (
               <p className="text-amber-200">
                 {job.failure} Your entitlement has not been consumed.
@@ -609,6 +611,7 @@ export default function AuditWorkspace() {
                     setJob(a);
                     setSource(null);
                     setError("");
+                    requestAnimationFrame(() => reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
                   }}
                   className="w-full rounded-lg border border-neutral-800 p-4 text-left"
                 >
