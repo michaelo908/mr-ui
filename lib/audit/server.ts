@@ -49,8 +49,10 @@ export async function identity(create = false) {
   } = await client.auth.getUser();
   const jar = await cookies();
   let token = jar.get("mr_audit_owner")?.value;
+  let createdBrowserCapability = false;
   if (create && !token) {
     token = randomBytes(32).toString("hex");
+    createdBrowserCapability = true;
     jar.set("mr_audit_owner", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -63,7 +65,7 @@ export async function identity(create = false) {
     token && /^[a-f0-9]{64}$/.test(token)
       ? createHash("sha256").update(token).digest("hex")
       : null;
-  return { user, hash };
+  return { user, hash, token, createdBrowserCapability };
 }
 export async function ownedAudit(id: string): Promise<AuditJob> {
   if (!/^[\da-f-]{36}$/i.test(id)) throw new Error("Audit not found.");

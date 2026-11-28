@@ -7,7 +7,7 @@ function harness(){
  const source=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/audit/server.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  function localRequire(name){
   if(name==='server-only')return {};
-  if(name==='next/headers')return {cookies:async()=>({get:()=>state.cookie?{value:state.cookie}:undefined})};
+  if(name==='next/headers')return {cookies:async()=>({get:()=>state.cookie?{value:state.cookie}:undefined,set:(_name,value)=>{state.cookie=value;}})};
   if(name==='@supabase/supabase-js')return {createClient:()=>db};
   if(name==='@/lib/supabase/server')return {createClient:async()=>({auth:{getUser:async()=>({data:{user:state.user}})}})};
   if(name==='@/lib/supabase/stripe')return {stripe:{subscriptions:{retrieve:async()=>state.sub}}};
@@ -22,6 +22,7 @@ function harness(){
 }
 test('an owned report cannot be opened by another signed-in account',async()=>{const {state,api}=harness();state.row={id:'00000000-0000-4000-8000-000000000001',user_id:'someone-else',anonymous_hash:null};await assert.rejects(()=>api.ownedAudit(state.row.id),/not found/);state.row.user_id='owner';assert.equal((await api.ownedAudit(state.row.id)).user_id,'owner');});
 test('the originating browser capability can reopen its signed-in report after session renewal',async()=>{const {state,api}=harness();state.user=null;state.cookie='a'.repeat(64);state.row={id:'00000000-0000-4000-8000-000000000001',user_id:'owner',anonymous_hash:require('node:crypto').createHash('sha256').update(state.cookie).digest('hex')};assert.equal((await api.ownedAudit(state.row.id)).user_id,'owner');});
+test('a new audit identity creates one opaque browser recovery capability',async()=>{const {state,api}=harness();const actor=await api.identity(true);assert.equal(actor.createdBrowserCapability,true);assert.match(actor.token,/^[a-f0-9]{64}$/);assert.equal(state.cookie,actor.token);assert.equal((await api.identity(true)).createdBrowserCapability,false);});
 test('a busy or completed job never triggers another capture or model request',async()=>{const {state,api}=harness();await api.advance({id:'job',kind:'mini',urls:['https://example.com/'],step:0});assert.equal(state.captures,0);assert.equal(state.fetches,0);});
 test('a carried comprehensive audit reads the completed mini homepage source',async()=>{const {state,api}=harness();const source=await api.getSource({id:'full-audit',kind:'comprehensive',source_audit_id:'homepage-mini',parent_id:null,urls:['https://example.com/']},0);assert.equal(source.title,'saved homepage');assert.deepEqual(state.downloads,['homepage-mini/0.json']);});
 test('subscription allowance is tied to the paid current period',async()=>{const {state,api}=harness();const key=await api.entitlement('owner','comprehensive');assert.ok(key.startsWith('subscription:sub_1:100:'));assert.equal(state.writes.length,1);state.access.lifecycle.subscriptionPaidThrough=new Date(Date.now()-1000).toISOString();await assert.rejects(()=>api.entitlement('owner','comprehensive'),/paid billing period/);});

@@ -115,7 +115,22 @@ export async function POST(req: Request) {
       user_id: actor.user?.id || null,
       anonymous_hash: actor.hash,
     });
-    return NextResponse.json({ audit: publicAudit(await ownedAudit(data)) });
+    const response = NextResponse.json({
+      audit: publicAudit(await ownedAudit(data)),
+    });
+    // Route-handler cookie writes are made explicit here. This opaque token is
+    // a per-browser recovery capability for the saved audit only; it is never
+    // accepted as an account session or payment authority.
+    if (actor.createdBrowserCapability && actor.token) {
+      response.cookies.set("mr_audit_owner", actor.token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
+    return response;
   } catch (error) {
     return NextResponse.json(
       {
