@@ -177,6 +177,7 @@ export function rateBuckets(
   user: string | null,
   hash: string | null,
   kind: AuditKind,
+  entitlementKey: string,
 ) {
   const secret = process.env.SIGNALS_RATE_LIMIT_SECRET;
   if (!secret) throw new Error("Audit limits are not configured.");
@@ -185,8 +186,9 @@ export function rateBuckets(
     req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "unknown";
-  // Preserve free-tier buckets; a free allowance must not block a purchased assessment.
-  const prefix = kind === "mini" ? "" : `${kind}:`;
+  // Separate paid entitlements even when buyers share an IP address. The daily
+  // processing budget still bounds total work, and each entitlement retains a retry cap.
+  const prefix = `${kind}:${entitlementKey}:`;
   return [`ip:${ip}`, `owner:${user || hash}`].map((s) =>
     createHmac("sha256", secret).update(`${day}:${prefix}${s}`).digest("hex"),
   );

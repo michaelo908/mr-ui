@@ -140,7 +140,7 @@ export async function POST(req: Request) {
           ? BUDGETS.comprehensive.reserve - BUDGETS.mini.reserve
           : BUDGETS[kind].reserve,
       p_daily_limit: Math.floor(daily * 1000000),
-      p_buckets: ownerTest || (ownerAuthorised && kind === "readiness" && !body.checkout) ? [] : rateBuckets(req, actor.user?.id || null, actor.hash, kind),
+      p_buckets: ownerTest || (ownerAuthorised && kind === "readiness" && !body.checkout) ? [] : rateBuckets(req, actor.user?.id || null, actor.hash, kind, grant.key),
       p_source: carrySourceId,
       p_contexts: contexts,
     });
