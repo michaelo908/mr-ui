@@ -303,7 +303,7 @@ async function sourceForPage(
     new URL(job.urls[index]),
     BUDGETS[job.kind].viewports,
     AUDIT_MAX_SUPPORTING_TEXT,
-    job.kind === "mini",
+    job.kind === "mini" || job.kind === "comprehensive",
   );
   const source: AuditSource = {
     requestedUrl: job.urls[index],
@@ -316,7 +316,8 @@ async function sourceForPage(
     capturedAt: new Date().toISOString(),
     truncated: rendered.truncated,
     limitations: [
-      ...(job.kind === "mini" ? ["Visual evidence consists of up to 16 selected desktop views. Views may skip parts of the page; their numbers indicate evidence images, not consecutive screens. Mobile layout was not inspected.", ...(rendered.captureHeightLimitReached ? ["Visual capture reached its height limit; the bottom of the page may not be shown."] : [])] : ["Visual coverage is limited to the first four desktop viewports; this is not a full-page or mobile audit."]),
+      "Visual evidence consists of up to 16 selected desktop views. Views may skip parts of the page; their numbers indicate evidence images, not consecutive screens. Mobile layout was not inspected.",
+      ...(rendered.captureHeightLimitReached ? ["Visual capture reached its height limit; the bottom of the page may not be shown."] : []),
       ...(rendered.truncated
         ? ["Supporting text was truncated at the processing limit."]
         : []),
