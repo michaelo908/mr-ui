@@ -5,14 +5,14 @@ import { auditAdmin, auditSignal, requireAuditEnvironment } from "./server";
 export async function fulfilAuditPayment(session: Stripe.Checkout.Session) {
   const kind = session.metadata?.reader_audit_kind;
   if (kind !== "mini" && kind !== "comprehensive" && kind !== "readiness") return false;
-  requireAuditEnvironment();
+  const live = requireAuditEnvironment();
   const creditKey = session.metadata?.mini_credit_key;
   // Stripe removes an exhausted coupon from an already-open checkout and asks
   // the customer to confirm the full price. Metadata still retains the old key.
   const creditApplied = kind === "comprehensive" && !!creditKey && session.amount_total === 5400;
   const amount = kind === "mini" ? 500 : kind === "comprehensive" ? (creditApplied ? 5400 : 5900) : 2900;
   if (
-    session.livemode ||
+    session.livemode !== live ||
     session.mode !== "payment" ||
     session.payment_status !== "paid" ||
     session.currency !== "usd" ||

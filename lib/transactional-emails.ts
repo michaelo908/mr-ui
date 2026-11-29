@@ -10,6 +10,23 @@ function escapeHtml(value: string) {
   })[character] || character);
 }
 
+export function readerAuditReadyEmail(appUrl: string, auditId: string, summary: string) {
+  if (!/^[\da-f-]{36}$/i.test(auditId)) throw new Error("Invalid audit identifier.");
+  const next = `/audit?report=${encodeURIComponent(auditId)}`;
+  const login = new URL("/login", appUrl);
+  login.searchParams.set("next", next);
+  const link = login.toString();
+  const safeLink = escapeHtml(link);
+  const sentences = summary.trim().match(/[^.!?]+(?:[.!?]+|$)/g) || [];
+  const excerpt = sentences.slice(0, 2).join(" ").trim().slice(0, 500);
+  const introduction = excerpt || "Your Reader Side findings are ready to explore.";
+  return {
+    subject: "Your Reader Side audit is ready",
+    html: `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#151813;color:#eeeae0;padding:32px"><div style="max-width:600px;margin:auto"><h1>Your Reader Side audit is ready</h1><p>${escapeHtml(introduction)}</p><p>Explore the full findings and saved page views.</p><p><a href="${safeLink}" style="display:inline-block;background:#dbfb71;color:#15170e;text-decoration:none;font-weight:bold;padding:14px 20px;border-radius:8px">Open your saved audit</a></p><p>Sign in to the Multirrupt account used for your audit to view it.</p><p>Need help? <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p></div></body></html>`,
+    text: `Your Reader Side audit is ready.\n\n${introduction}\n\nExplore the full findings and saved page views: ${link}\n\nSign in to the Multirrupt account used for your audit.\n\nNeed help? ${SUPPORT_EMAIL}`,
+  };
+}
+
 function accessEmail(input: {
   heading: string;
   introduction: string;

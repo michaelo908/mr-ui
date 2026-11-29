@@ -14,22 +14,32 @@ import {
 } from "./contracts";
 import { AUDIT_MAX_SUPPORTING_TEXT, captureRenderedPage } from "@/lib/viewport-capture";
 import { recordSignal } from "@/lib/signals/server";
+import { hasAuditOwnerAccess } from "./owner-access";
 
-export function requireAuditEnvironment() {
-  const app = new URL(
-    process.env.NEXT_PUBLIC_APP_URL || "https://disabled.invalid",
-  );
-  const backend = new URL(process.env.MR_API_URL || "https://disabled.invalid");
-  if (
-    process.env.AUDIT_ENABLED !== "true" ||
-    app.hostname !== "gravitas-staging.multirrupt.ai" ||
-    backend.hostname !== "multirrupt-api-staging-staging.up.railway.app" ||
-    !process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ||
-    new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || "https://disabled.invalid")
-      .hostname !== "gglalhqmdnbdygcxasyd.supabase.co"
-  )
-    throw new Error("Audit is not enabled in this environment.");
+export async function auditOwnerAccess(user: { id: string } | null): Promise<boolean> {
+  if (!user || !process.env.AUDIT_OWNER_TEST_EMAIL) return false;
+  const { data, error } = await auditAdmin().auth.admin.getUserById(user.id);
+  return !error && hasAuditOwnerAccess(data.user);
 }
+
+export function requireAuditEnvironment(): boolean {
+  const app = new URL(process.env.NEXT_PUBLIC_APP_URL || "https://disabled.invalid");
+  const backend = new URL(process.env.MR_API_URL || "https://disabled.invalid");
+  const database = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || "https://disabled.invalid");
+  const mode = process.env.AUDIT_ENVIRONMENT || "staging";
+  const staging = mode === "staging" && app.hostname === "gravitas-staging.multirrupt.ai"
+    && backend.hostname === "multirrupt-api-staging-staging.up.railway.app"
+    && database.hostname === "gglalhqmdnbdygcxasyd.supabase.co"
+    && process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_");
+  const live = mode === "live" && app.hostname === "multirrupt.ai"
+    && backend.hostname === "multirrupt-api-production.up.railway.app"
+    && database.hostname === "ixhbcjippdxzdhlerndj.supabase.co"
+    && process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_");
+  if (process.env.AUDIT_ENABLED !== "true" || app.protocol !== "https:" || backend.protocol !== "https:" || database.protocol !== "https:" || (!staging && !live))
+    throw new Error("Audit is not enabled in this environment.");
+  return Boolean(live);
+}
+
 export function auditAdmin() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -109,6 +119,7 @@ export function publicAudit(job: AuditJob) {
     result,
     failure,
     created_at,
+    archived_at,
     parent_id,
     source_audit_id,
     attempts,
@@ -123,6 +134,7 @@ export function publicAudit(job: AuditJob) {
     result,
     failure,
     created_at,
+    archived_at,
     parent_id,
     source_audit_id,
     attempts,
@@ -144,6 +156,7 @@ export async function auditSignal(
   },
   extra: Record<string, string | number | boolean> = {},
 ) {
+  const ownerTest = await auditOwnerAccess(job.user_id ? { id: job.user_id } : null);
   await recordSignal(name, {
     userId: job.user_id,
     visitorId:
@@ -155,8 +168,8 @@ export async function auditSignal(
       : undefined,
     surface: job.kind === "mini" ? "acquisition" : "paid",
     verified: true,
-    isTest: true,
-    properties: { audit_id: job.id, audit_kind: job.kind, ...extra },
+    isTest: !requireAuditEnvironment() || ownerTest,
+    properties: { audit_id: job.id, audit_kind: job.kind, ...extra, owner_test: ownerTest },
   });
 }
 export function rateBuckets(
@@ -224,7 +237,7 @@ export async function entitlementDetails(
     (i) => i.price.id === process.env.STRIPE_PRICE_ID,
   );
   if (
-    sub.livemode ||
+    sub.livemode !== requireAuditEnvironment() ||
     sub.status !== "active" ||
     !item ||
     item.current_period_end * 1000 <= Date.now() ||
@@ -259,9 +272,18 @@ export async function getSource(
   job: AuditJob,
   index: number,
 ): Promise<AuditSource> {
+  let key = `${job.source_audit_id && index === 0 ? job.source_audit_id : job.id}/${index}.json`;
+  if (job.kind === "readiness" && job.parent_id) {
+    const { data: parent, error: parentError } = await auditAdmin()
+      .from("reader_audits").select("user_id,status,source_keys")
+      .eq("id", job.parent_id).maybeSingle();
+    if (parentError || !parent || parent.user_id !== job.user_id || parent.status !== "completed")
+      throw new Error("Saved source is unavailable.");
+    key = parent.source_keys?.[index] || `${job.parent_id}/${index}.json`;
+  }
   const { data, error } = await auditAdmin()
     .storage.from("reader-audit-sources")
-    .download(`${job.kind === "readiness" ? job.parent_id || job.id : job.source_audit_id && index === 0 ? job.source_audit_id : job.id}/${index}.json`);
+    .download(key);
   if (error || !data) throw new Error("Saved source is unavailable.");
   return JSON.parse(await data.text());
 }
@@ -292,10 +314,11 @@ async function sourceForPage(
     capturedAt: new Date().toISOString(),
     truncated: rendered.truncated,
     limitations: [
-      ...(job.kind === "mini" ? ["Visual evidence consists of up to eight selected desktop views. Views may skip parts of the page; their numbers indicate evidence images, not consecutive screens. Mobile layout was not inspected.", ...(rendered.captureHeightLimitReached ? ["Visual capture reached its height limit; the bottom of the page may not be shown."] : [])] : ["Visual coverage is limited to the first four desktop viewports; this is not a full-page or mobile audit."]),
+      ...(job.kind === "mini" ? ["Visual evidence consists of up to 16 selected desktop views. Views may skip parts of the page; their numbers indicate evidence images, not consecutive screens. Mobile layout was not inspected.", ...(rendered.captureHeightLimitReached ? ["Visual capture reached its height limit; the bottom of the page may not be shown."] : [])] : ["Visual coverage is limited to the first four desktop viewports; this is not a full-page or mobile audit."]),
       ...(rendered.truncated
         ? ["Supporting text was truncated at the processing limit."]
         : []),
+      ...(rendered.imageBytesLimitReached ? ["Some selected visual views were omitted because the image size limit was reached; later portions may not be shown."] : []),
       ...(!rendered.extractedText
         ? [
             "Supporting text could not be retrieved; machine accessibility is unverified.",

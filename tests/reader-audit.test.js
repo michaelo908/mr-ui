@@ -62,8 +62,8 @@ test("five-page stages stay within total token and retry allowances", () => {
 });
 test("Discovery sampling preserves the opening and reaches the end of the captured area", () => {
   const { calculateDiscoveryPositions } = require("../lib/sources.ts");
-  const positions = calculateDiscoveryPositions(24000, 800, 8);
-  assert.equal(positions.length, 8);
+  const positions = calculateDiscoveryPositions(24000, 800, 16);
+  assert.equal(positions.length, 16);
   assert.deepEqual(positions.slice(0, 3), [0, 800, 1600]);
   assert.equal(positions.at(-1), 23200);
   assert.ok(positions.every((p, i) => i === 0 || p > positions[i - 1]));
@@ -112,8 +112,27 @@ test("audit metrics retain unknown failure cost and correlate only identified vi
     },
   ]);
   assert.equal(result.conversion, 0.5);
+  assert.equal(result.activity[0].completed, 2);
+  assert.equal(result.activity[1].purchased, 2);
   assert.equal(result.costs[0].cost, 0.363);
   assert.equal(result.costs[0].uncertain, 1);
+});
+
+test("audit activity counts verified events by audit type", () => {
+  const { auditMetrics } = require("../lib/audit/metrics.ts");
+  const signal = (name, kind, verified = true) => ({ signal_name: name, verified, properties: { audit_kind: kind } });
+  const result = auditMetrics([signal("audit.started", "mini"), signal("audit.completed", "mini"), signal("audit.failed", "mini"), signal("audit.failed", "mini"), signal("audit.remediation_opened", "comprehensive"), signal("audit.started", "mini", false)], []);
+  assert.deepEqual(result.activity[0], { kind: "mini", purchased: 0, started: 1, completed: 1, failed: 2, handoffs: 0 });
+  assert.equal(result.activity[1].handoffs, 1);
+});
+
+test("owner test completions are excluded from customer metrics but costs remain", () => {
+  const { auditMetrics } = require("../lib/audit/metrics.ts");
+  const result = auditMetrics([{signal_name:'audit.completed',verified:true,visitor_id:'owner',properties:{audit_kind:'mini',owner_test:true}},{signal_name:'audit.completed',verified:true,visitor_id:'customer',properties:{audit_kind:'mini'}}], [{reserved_microusd:100000,actual_microusd:100000,metrics:{},reader_audits:{kind:'mini'}}]);
+  assert.equal(result.ownerTests, 1);
+  assert.equal(result.activity[0].completed, 1);
+  assert.equal(result.miniVisitors, 1);
+  assert.equal(result.costs[0].cost, 0.1);
 });
 
 test("readiness HTML observations preserve technical uncertainty and do not follow links", () => {

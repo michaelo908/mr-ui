@@ -221,11 +221,11 @@ async function sliceFullPageCapture(
     emittedBytes: totalBytes,
   });
 
-  return images.map((image, index) => ({
+  return { images: images.map((image, index) => ({
     ...image,
     title: `Viewport ${index + 1} of ${images.length}`,
     altText: `Rendered webpage viewport ${index + 1} of ${images.length}`,
-  }));
+  })), imageBytesLimitReached: images.length < positions.length };
 }
 
 export async function captureRenderedPage(
@@ -263,7 +263,7 @@ export async function captureRenderedPage(
     throw new Error(`The page returned HTTP ${targetStatus}.`);
   }
 
-  const images = await sliceFullPageCapture(
+  const { images, imageBytesLimitReached } = await sliceFullPageCapture(
     capture.bytes,
     finalUrl,
     requestId,
@@ -280,6 +280,7 @@ export async function captureRenderedPage(
     wordCount: extractedText.split(/\s+/).filter(Boolean).length,
     truncated: extractedText.length > maxSupportingText,
     images,
+    imageBytesLimitReached,
     captureHeightLimitReached: discoverySampling && (await sharp(capture.bytes).metadata()).height! >= DISCOVERY_CAPTURE_HEIGHT,
   };
 }

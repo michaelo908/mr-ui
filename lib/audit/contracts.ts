@@ -70,6 +70,7 @@ export type AuditJob = {
   parent_id: string | null;
   source_audit_id: string | null;
   created_at: string;
+  archived_at?: string | null;
   source_keys: string[];
   attempts: number;
   entitlement_key: string | null;
@@ -81,7 +82,7 @@ export function matchingDiscoverySource(source: AuditJob, userId: string, homepa
   return source.urls[0] === homepage ? source.id : null;
 }
 export const BUDGETS = {
-  mini: { input: 17000, output: 2500, reserve: 630000, viewports: 8 },
+  mini: { input: 24000, output: 2500, reserve: 766000, viewports: 16 },
   comprehensive: {
     input: 100000,
     output: 18000,
@@ -136,7 +137,7 @@ export function stageBudget(
   pageCount: number,
   synthesis: boolean,
 ) {
-  if (kind === "mini") return { input: 17000, output: 2500 };
+  if (kind === "mini") return { input: 24000, output: 2500 };
   if (kind === "readiness") return { input: 45000, output: 8000 };
   return synthesis
     ? { input: 15000, output: 5500 }

@@ -6,8 +6,10 @@ export type AuditUsage = {
   reader_audits: { kind: string } | null;
 };
 export function auditMetrics(events: DashboardSignal[], usage: AuditUsage[]) {
+  const customerEvents = events.filter((event) => event.properties?.owner_test !== true);
+  const ownerTests = events.filter((event) => event.verified && event.signal_name === "audit.completed" && event.properties?.owner_test === true).length;
   const miniVisitors = new Set(
-    events
+    customerEvents
       .filter(
         (e) =>
           e.signal_name === "audit.completed" &&
@@ -18,7 +20,7 @@ export function auditMetrics(events: DashboardSignal[], usage: AuditUsage[]) {
       .map((e) => e.visitor_id),
   );
   const purchasers = new Set(
-    events
+    customerEvents
       .filter(
         (e) =>
           e.signal_name === "audit.purchased" &&
@@ -29,6 +31,18 @@ export function auditMetrics(events: DashboardSignal[], usage: AuditUsage[]) {
       .map((e) => e.visitor_id),
   );
   const converted = [...miniVisitors].filter((v) => purchasers.has(v)).length;
+  const activity = ["mini", "comprehensive", "readiness"].map((kind) => {
+    const rows = customerEvents.filter((event) => event.verified && event.properties?.audit_kind === kind);
+    const count = (name: string) => rows.filter((event) => event.signal_name === name).length;
+    return {
+      kind,
+      purchased: count("audit.purchased"),
+      started: count("audit.started"),
+      completed: count("audit.completed"),
+      failed: count("audit.failed"),
+      handoffs: count("audit.remediation_opened"),
+    };
+  });
   const costs = ["mini", "comprehensive", "readiness"].map((kind) => {
     const rows = usage.filter((u) => u.reader_audits?.kind === kind);
     return {
@@ -54,6 +68,8 @@ export function auditMetrics(events: DashboardSignal[], usage: AuditUsage[]) {
     miniVisitors: miniVisitors.size,
     converted,
     conversion: miniVisitors.size ? converted / miniVisitors.size : null,
+    activity,
+    ownerTests,
     costs,
   };
 }

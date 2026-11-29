@@ -15,9 +15,10 @@ export async function AuditSignalsPanel({
   includeTest: boolean;
   events: DashboardSignal[];
 }) {
-  // Called only inside the founder-authorised Signals page. V1.0 audit data is staging-only.
+  // Called only inside the founder-authorised Signals page.
   if (process.env.AUDIT_ENABLED !== "true") return null;
-  if (!includeTest)
+  const staging = process.env.AUDIT_ENVIRONMENT !== "live";
+  if (staging && !includeTest)
     return (
       <section className="mt-8 rounded-2xl border border-neutral-800 p-5">
         <h2 className="text-xl font-semibold">Reader Side Audit</h2>
@@ -28,6 +29,15 @@ export async function AuditSignalsPanel({
     );
   const admin = getSignalsAdminClient();
   if (!admin) return null;
+  // Operational queue state is current, independent of the reporting window.
+  const now = new Date().toISOString();
+  const { data: deliveryFailures, error: deliveryError, count: deliveryFailureCount } = await admin
+    .from("reader_audit_deliveries")
+    .select("audit_id,attempts,updated_at", { count: "exact" })
+    .gte("attempts", 5)
+    .or(`status.eq.pending,and(status.eq.sending,lease_until.lt.${now})`)
+    .order("updated_at", { ascending: true })
+    .limit(20);
   const usage = await paginateDashboardSignals<AuditUsage>(async (from, to) => {
     const { data, error } = await admin
       .from("reader_audit_usage")
@@ -43,7 +53,22 @@ export async function AuditSignalsPanel({
   const snapshot = auditMetrics(events, usage ?? []);
   return (
     <section className="mt-8 rounded-2xl border border-neutral-800 p-5">
-      <h2 className="text-xl font-semibold">Reader Side Audit · staging</h2>
+      <h2 className="text-xl font-semibold">Reader Side Audit{staging ? " · staging" : ""}</h2>
+      <p className="mt-3 text-sm text-neutral-400">
+        Report email delivery: {process.env.AUDIT_DELIVERY_MODE === "live" ? "enabled" : process.env.AUDIT_DELIVERY_MODE === "test" && process.env.AUDIT_DELIVERY_TEST_ENABLED === "true" ? "restricted test" : "disabled"}.
+      </p>
+      {deliveryError ? (
+        <p className="mt-3 text-amber-200">Report email delivery status is unavailable.</p>
+      ) : deliveryFailureCount ? (
+        <div className="mt-3 rounded-lg border border-amber-700 p-3 text-amber-200">
+          <p>{deliveryFailureCount} report email{deliveryFailureCount === 1 ? "" : "s"} need attention after repeated delivery failures.</p>
+          <p className="mt-1 text-sm">Check delivery configuration and the affected audit before retrying. Showing up to 20 audit IDs:</p>
+          <ul className="mt-2 text-xs">{deliveryFailures?.map((delivery) => <li key={delivery.audit_id}>{delivery.audit_id} · {delivery.attempts} attempts · last updated {delivery.updated_at}</li>)}</ul>
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-neutral-400">No report emails have exhausted automatic retries.</p>
+      )}
+      {!staging && !includeTest && <p className="mt-2 text-xs text-neutral-500">Processing costs include owner test audits.</p>}
       {usage === null ? (
         <p className="mt-3 text-amber-200">
           Audit usage storage is unavailable.
@@ -63,6 +88,18 @@ export async function AuditSignalsPanel({
             different browsers may leave purchases unlinked. This is not a
             complete acquisition cohort.
           </p>
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[600px] text-left text-sm">
+              <thead><tr><th>Reader Side activity</th><th>Purchases</th><th>Started</th><th>Completed</th><th>Failures</th><th>Editor handoffs</th></tr></thead>
+              <tbody>{snapshot.activity.map((row) => (
+                <tr key={row.kind} className="border-t border-neutral-800">
+                  <td className="py-3">{row.kind === "mini" ? "Discovery" : row.kind === "comprehensive" ? "Comprehensive" : "AI Answer Readiness"}</td>
+                  <td>{row.kind === "readiness" ? "Included" : row.purchased}</td><td>{row.started}</td><td>{row.completed}</td><td>{row.failed}</td><td>{row.handoffs}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-neutral-500">Verified customer events in this reporting window; {snapshot.ownerTests} completed owner tests are excluded. Failures and editor handoffs are events, so the same audit can appear more than once. Subscription allowances are included in starts and completions, not purchases. Earlier tests may not be labelled.</p>
           <div className="mt-5 overflow-x-auto">
             <table className="w-full min-w-[550px] text-left text-sm">
               <thead>

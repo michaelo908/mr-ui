@@ -9,6 +9,7 @@ import {
 } from "@/lib/audit/contracts";
 import {
   auditAdmin,
+  auditOwnerAccess,
   auditSignal,
   entitlementDetails,
   identity,
@@ -50,6 +51,7 @@ export async function GET() {
       audits: (data || []).map(publicAudit),
       signedIn: !!actor.user,
       purchases: purchases.data || [],
+      ownerTestAccess: await auditOwnerAccess(actor.user),
     });
   } catch (error) {
     return NextResponse.json(
@@ -73,17 +75,19 @@ export async function POST(req: Request) {
         { error: "Sign in to purchase or use an audit." },
         { status: 401 },
       );
+    const ownerAuthorised = await auditOwnerAccess(actor.user);
+    const ownerTest = ownerAuthorised && body.ownerTest === true && !body.checkout;
     let urls: string[];
     let contexts: string[];
     let parent: AuditJob | null = null;
     if (kind === "readiness") {
       parent = await ownedAudit(body.parentId);
       if (
-        parent.kind !== "comprehensive" ||
+        !["mini", "comprehensive"].includes(parent.kind) ||
         parent.status !== "completed" ||
         parent.user_id !== actor.user?.id
       )
-        throw new Error("Select your completed comprehensive audit.");
+        throw new Error("Select your completed Reader Side audit.");
       urls = parent.urls;
       const savedContexts = parent.page_contexts;
       contexts = urls.map((_, index) => savedContexts?.[index] || "");
@@ -91,7 +95,26 @@ export async function POST(req: Request) {
       urls = normalizeUrls(body.urls, kind);
       contexts = normalizePageContexts(body.contexts, urls);
     }
-    const grant = await entitlementDetails(actor.user!.id, kind, body.checkout);
+    let grant: { key: string; sourceAuditId: string | null };
+    if (kind === "readiness" && parent && !body.checkout) {
+      const key = `included-readiness:${parent.id}`;
+      const { error } = await auditAdmin().from("reader_audit_entitlements").upsert(
+        { entitlement_key: key, user_id: actor.user.id, kind: "readiness", parent_id: parent.id },
+        { onConflict: "entitlement_key", ignoreDuplicates: true },
+      );
+      if (error) throw new Error("Could not prepare the included assessment.");
+      grant = { key, sourceAuditId: null };
+    } else if (ownerTest && (kind === "mini" || kind === "comprehensive")) {
+      const key = `owner-test:${actor.user.id}:${body.id}`;
+      const { error } = await auditAdmin().from("reader_audit_entitlements").upsert(
+        { entitlement_key: key, user_id: actor.user.id, kind },
+        { onConflict: "entitlement_key", ignoreDuplicates: true },
+      );
+      if (error) throw new Error("Could not prepare the owner test audit.");
+      grant = { key, sourceAuditId: null };
+    } else {
+      grant = await entitlementDetails(actor.user.id, kind, body.checkout);
+    }
     let carrySourceId: string | null = null;
     if (kind === "comprehensive" && grant.sourceAuditId) {
       // The discount belongs to the account. Saved evidence is reusable only
@@ -117,7 +140,7 @@ export async function POST(req: Request) {
           ? BUDGETS.comprehensive.reserve - BUDGETS.mini.reserve
           : BUDGETS[kind].reserve,
       p_daily_limit: Math.floor(daily * 1000000),
-      p_buckets: rateBuckets(req, actor.user?.id || null, actor.hash, kind),
+      p_buckets: ownerTest || (ownerAuthorised && kind === "readiness" && !body.checkout) ? [] : rateBuckets(req, actor.user?.id || null, actor.hash, kind),
       p_source: carrySourceId,
       p_contexts: contexts,
     });

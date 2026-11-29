@@ -1,6 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import GravitasApp from "@/components/GravitasApp";
 import { authenticatedLifecycle } from "@/lib/lifecycle-server";
+import { canWorkOnAudit } from "@/lib/audit/editor-access";
+import { PassCheckout } from "./pass-checkout";
+import { PassActivation } from "./pass-activation";
+import { stripe } from "@/lib/supabase/stripe";
 import {
   auditSignal,
   getSource,
@@ -13,10 +17,11 @@ export default async function Remediate({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string; finding?: string; report?: string }>;
+  searchParams: Promise<{ page?: string; finding?: string; report?: string; pass_checkout?: string }>;
 }) {
+  let live: boolean;
   try {
-    requireAuditEnvironment();
+    live = requireAuditEnvironment();
   } catch {
     notFound();
   }
@@ -28,9 +33,10 @@ export default async function Remediate({
   const findingTarget = findingNumber !== null && Number.isInteger(findingNumber) && findingNumber >= 0 && (query.report === "summary" || (query.report !== undefined && Number.isInteger(reportNumber) && reportNumber! >= 0))
     ? `&finding=${findingNumber}&report=${query.report}` : "";
   const access = await authenticatedLifecycle();
+  const pendingCheckout = /^cs_(?:test|live)_[A-Za-z0-9]+$/.test(query.pass_checkout || "") ? `&pass_checkout=${query.pass_checkout}` : "";
   if (!access)
     redirect(
-      `/login?next=${encodeURIComponent(`/audit/${id}/remediate?page=${index}${findingTarget}`)}`,
+      `/login?next=${encodeURIComponent(`/audit/${id}/remediate?page=${index}${findingTarget}${pendingCheckout}`)}`,
     );
   const job = await ownedAudit(id);
   if (
@@ -41,18 +47,27 @@ export default async function Remediate({
     index >= job.urls.length
   )
     notFound();
-  if (access.lifecycle.state !== "subscriber")
+  if (!canWorkOnAudit(access.lifecycle.state, process.env.DAY_PASS_ANALYSIS_LIMIT_ENABLED === "true") && pendingCheckout) {
+    try {
+      const checkout = await stripe.checkout.sessions.retrieve(query.pass_checkout!);
+      if (checkout.livemode === live && checkout.payment_status === "paid" && checkout.client_reference_id === access.user.id && checkout.metadata?.reader_side_pass_owner === access.user.id) return <PassActivation />;
+    } catch {
+      return <main className="mx-auto max-w-2xl space-y-5 p-10 text-neutral-100"><h1 className="text-3xl font-semibold">Checking your pass</h1><p>We couldn&apos;t confirm your payment just now. Please refresh this page or contact support@multirrupt.ai before purchasing another pass.</p></main>;
+    }
+  }
+  if (!canWorkOnAudit(access.lifecycle.state, process.env.DAY_PASS_ANALYSIS_LIMIT_ENABLED === "true"))
     return (
       <main className="mx-auto max-w-2xl space-y-6 p-10 text-neutral-100">
         <h1 className="text-3xl font-semibold">Put your audit into practice</h1>
         <p>
-          Your saved audit and source context are ready. Remediation is included
-          with an active Multirrupt subscription.
+          To improve this page using the Multirrupt Narrative Intelligence Editor,
+          {process.env.DAY_PASS_ANALYSIS_LIMIT_ENABLED === "true" ? " choose a 48-Hour Pass or a subscription." : " you’ll need a subscription."} After checkout, you&apos;ll return
+          to your saved audit work and can get started.
         </p>
+        {process.env.DAY_PASS_ANALYSIS_LIMIT_ENABLED === "true" && <PassCheckout resumeTarget={`/audit/${id}/remediate?page=${index}${findingTarget}`} />}
         <a className="block text-sky-300 underline" href={`/workbench?resumeTarget=${encodeURIComponent(`/audit/${id}/remediate?page=${index}${findingTarget}`)}`}>
-          Subscribe for US$97 to work on these recommendations
+          Continue to subscription
         </a>
-        <p>After subscribing, you’ll return to this audit work.</p>
         <a href="/audit" className="text-sky-300 underline">
           Return to Audit
         </a>

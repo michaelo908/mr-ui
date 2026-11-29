@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { deliverReaderAudit } from "@/lib/audit/delivery";
 import {
   advance,
   ownedAudit,
@@ -16,7 +17,11 @@ export async function POST(
     sameOrigin(req);
     const id = (await params).id;
     await advance(await ownedAudit(id));
-    return NextResponse.json({ audit: publicAudit(await ownedAudit(id)) });
+    const completed = await ownedAudit(id);
+    if (completed.status === "completed") {
+      try { await deliverReaderAudit(completed); } catch { console.warn("Reader Side report delivery will need retry."); }
+    }
+    return NextResponse.json({ audit: publicAudit(completed) });
   } catch (error) {
     return NextResponse.json(
       {

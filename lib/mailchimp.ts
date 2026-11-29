@@ -9,7 +9,7 @@ type MailchimpSignup = {
   firstName: string;
   tag: string;
   consentTag: string;
-  doorway: FunnelSlug | "jump-in";
+  doorway: FunnelSlug | "jump-in" | "reader-side";
   lifecycleState?: GravitasLifecycleState;
 };
 type MailchimpBuyer = { email: string };
@@ -108,7 +108,7 @@ async function updateLifecycleField(input: {
 async function updateDoorwayField(input: {
   endpoint: string;
   authorization: string;
-  doorway: FunnelSlug | "jump-in";
+  doorway: FunnelSlug | "jump-in" | "reader-side";
 }) {
   const response = await mailchimpFetch(input.endpoint, {
     method: "PATCH",

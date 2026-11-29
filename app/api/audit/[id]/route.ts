@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { deliverReaderAudit } from "@/lib/audit/delivery";
 import {
   ownedAudit,
   publicAudit,
@@ -10,9 +11,11 @@ export async function GET(
 ) {
   try {
     requireAuditEnvironment();
-    return NextResponse.json({
-      audit: publicAudit(await ownedAudit((await params).id)),
-    });
+    const audit = await ownedAudit((await params).id);
+    if (audit.status === "completed") {
+      try { await deliverReaderAudit(audit); } catch { console.warn("Reader Side report delivery will need retry."); }
+    }
+    return NextResponse.json({ audit: publicAudit(audit) });
   } catch {
     return NextResponse.json({ error: "Audit unavailable." }, { status: 404 });
   }

@@ -20,6 +20,7 @@ export async function POST(req: Request) {
       );
     const body = await req.json();
     const kind = body.kind;
+    if (kind === "readiness") throw new Error("Reader Side AI Answer Readiness is included with your audit.");
     if (
       !["mini", "comprehensive", "readiness"].includes(kind) ||
       !/^[\da-f-]{36}$/i.test(body.requestId)
@@ -39,6 +40,10 @@ export async function POST(req: Request) {
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
+        // The uploaded logo belongs to the staging Stripe test account only.
+        ...(process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
+          ? { branding_settings: { logo: { type: "file" as const, file: "file_1Uh4kCPEeaE0AI8SPHYGu6jl" } } }
+          : {}),
         ...(credit ? { discounts: [{ coupon: credit.coupon }] } : {}),
         payment_method_types: ["card"],
         client_reference_id: actor.user.id,
@@ -50,8 +55,8 @@ export async function POST(req: Request) {
               unit_amount: kind === "mini" ? 500 : kind === "comprehensive" ? 5900 : 2900,
               product_data: {
                 name:
-                  kind === "mini" ? "Multirrupt Homepage Reader Audit" : kind === "comprehensive"
-                    ? "Multirrupt Reader Side Audit — up to five URLs"
+                  kind === "mini" ? "Reader Discovery Audit" : kind === "comprehensive"
+                    ? "Reader Side Comprehensive Audit"
                     : "Reader Side AI Answer Readiness",
               },
             },
@@ -66,6 +71,8 @@ export async function POST(req: Request) {
           reader_audit_kind: kind,
           audit_request_id: body.requestId,
           parent_audit_id: body.parentId || "",
+          reader_side_updates: body.readerUpdates === true ? "yes" : "no",
+          reader_side_consent_version: "2026-11-29",
         },
       },
       { idempotencyKey: `reader-audit:${actor.user.id}:${body.requestId}` },

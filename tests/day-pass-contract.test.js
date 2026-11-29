@@ -23,11 +23,12 @@ test("Day Pass fulfilment grants only 48-hour Multirrupt access", () => {
   assert.doesNotMatch(webhook, /hidden-campaign\.pdf/i);
 });
 
-test("Day Pass UI promises US$19 for 48 hours without a bundled asset", () => {
+test("Day Pass UI offers 48 hours without a stale price or bundled asset", () => {
   const app = read("components/GravitasApp.tsx");
   const entitlement = read("lib/jump-in.ts");
 
-  assert.match(app, /Get the US\$19 48-Hour Day Pass/);
+  assert.match(app, /Get a 48-Hour Pass/);
+  assert.doesNotMatch(app, /Get the US\$19 48-Hour Day Pass/);
   assert.match(app, /48 hours of full Multirrupt access/);
   assert.doesNotMatch(app, /Hidden Campaign/i);
   assert.match(entitlement, /process\.env\.NEXT_PUBLIC_DAY_PASS_URL/);

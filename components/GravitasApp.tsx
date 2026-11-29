@@ -1135,6 +1135,7 @@ function StructuredAssistantMessage({
   const [downloadingRewriteKey, setDownloadingRewriteKey] = useState<string | null>(null);
   const [downloadedRewriteKey, setDownloadedRewriteKey] = useState<string | null>(null);
   const [isGeneratingAlternate, setIsGeneratingAlternate] = useState(false);
+  const [rewriteRetryFailed, setRewriteRetryFailed] = useState(false);
   const [activeLightboxIndex, setActiveLightboxIndex] = useState<number | null>(
     null
   );
@@ -1398,6 +1399,7 @@ function StructuredAssistantMessage({
     if (!parsed.content.trim() && sourceImageData.length === 0) return;
 
     setIsGeneratingAlternate(true);
+    setRewriteRetryFailed(false);
     onInteractionSignal?.("workflow.rewrite_started");
 
     const alternateInstruction = `Provide only a fresh alternate rewrite of this same original text. Do not include summary, diagnosis, notes, headings, labels, or debrief. Return only the rewritten copy.
@@ -1459,20 +1461,21 @@ ${cadenceInstruction(cadence)}${
         return;
       }
       const rawOutput = (data.output || "").trim();
-      if (!rawOutput) return;
+      if (!res.ok || !rawOutput) { setRewriteRetryFailed(true); return; }
 
       const alternateRewrite = extractRewriteOrRaw(rawOutput);
 
-      if (!isValidRewriteCandidate(alternateRewrite, content, cadence)) return;
+      if (!isValidRewriteCandidate(alternateRewrite, content, cadence)) { setRewriteRetryFailed(true); return; }
 
       if (rewrites.length < 3) {
         onRewriteAdded?.(makeRewriteVariant(alternateRewrite, rewrites.length));
+        if (rewrites.length === 0) setShowRewrite(true);
       }
 
       onInteractionSignal?.("workflow.rewrite_created");
       onRewriteProduced?.();
     } catch {
-      // no-op for now
+      setRewriteRetryFailed(true);
     } finally {
       setIsGeneratingAlternate(false);
     }
@@ -1559,6 +1562,13 @@ ${cadenceInstruction(cadence)}${
               >
                 {rewriteState === "working" ? "Opening…" : "Rewrite"}
               </button>
+            </div>
+          ) : null}
+          {rewrites.length === 0 && !interactionLocked && isRewriteCapableGraviton(graviton) && parseCommand(sourceRaw).mode !== "mr_heresy" ? (
+            <div className="mt-5 text-sm text-neutral-300">
+              <p>The analysis is ready, but the first rewrite could not be completed. You can try the rewrite again without using another analysis.</p>
+              {rewriteRetryFailed && <p role="alert" className="mt-2 text-amber-200">The rewrite could not be completed. Please try again.</p>}
+              <button type="button" disabled={isGeneratingAlternate} onClick={handleRewriteAgain} className="mt-3 rounded-xl border border-[#C6A75A] px-4 py-2 font-semibold text-[#C6A75A] disabled:opacity-50">{isGeneratingAlternate ? "Working…" : "Try rewrite again"}</button>
             </div>
           ) : null}
         </section>
@@ -2144,6 +2154,7 @@ const gravitonGroups = [
   const [canManageBilling, setCanManageBilling] = useState(false);
   const [isBookTrial, setIsBookTrial] = useState(false);
   const [bookTrialDaysRemaining, setBookTrialDaysRemaining] = useState<number | null>(null);
+  const [dayPassAnalysesRemaining, setDayPassAnalysesRemaining] = useState<number | null>(null);
   const [accessResolved, setAccessResolved] = useState(false);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const [jumpInAuthenticated, setJumpInAuthenticated] = useState(false);
@@ -2989,6 +3000,7 @@ useEffect(() => {
         state: "jump_in" | "day_pass" | "subscriber";
         qualifier: string;
         dayPassExpiresAt: string | null;
+        dayPassAnalysesRemaining?: number;
         canManageBilling: boolean;
       };
       const subscribed = access.state === "subscriber";
@@ -2997,6 +3009,7 @@ useEffect(() => {
       setSubscriptionQualifier(subscribed ? access.qualifier : null);
       setCanManageBilling(subscribed && access.canManageBilling);
       setIsBookTrial(trialActive);
+      setDayPassAnalysesRemaining(trialActive && typeof access.dayPassAnalysesRemaining === "number" ? access.dayPassAnalysesRemaining : null);
       if (trialActive && access.dayPassExpiresAt) {
         setBookTrialDaysRemaining(Math.max(0, Math.ceil(
           (new Date(access.dayPassExpiresAt).getTime() - Date.now()) /
@@ -3744,6 +3757,7 @@ if (urlSourceImages.length > 0) {
         rewriteRequired &&
         !isValidRewriteCandidate(initialRewriteContent, specialistAnalysisContext, cadence)
       ) {
+        try {
         const repairResponse = await fetch(apiEndpoint, {
           method: "POST",
           headers: {
@@ -3783,13 +3797,18 @@ if (urlSourceImages.length > 0) {
             );
           }
         }
+        } catch (error) {
+          if (dayPassAnalysesRemaining === null) throw error;
+        }
       }
 
       if (
         rewriteRequired &&
         !isValidRewriteCandidate(initialRewriteContent, specialistAnalysisContext, cadence)
       ) {
-        throw new Error("The rewrite could not be completed. Please try again.");
+        if (dayPassAnalysesRemaining === null) throw new Error("The rewrite could not be completed. Please try again.");
+        initialRewriteContent = undefined;
+        normalizedOutput = removeStructuredRewrite(normalizedOutput);
       }
       if (!rewriteCapable) {
         initialRewriteContent = undefined;
@@ -3860,6 +3879,13 @@ if (urlSourceImages.length > 0) {
       setIsLoading(false);
       setIsCapturingUrl(false);
       setAnalysisProgress(null);
+      if (!isJumpIn && isBookTrial) {
+        void fetch("/api/access", { cache: "no-store" }).then(async (response) => {
+          if (!response.ok) return;
+          const access = await response.json();
+          if (typeof access.dayPassAnalysesRemaining === "number") setDayPassAnalysesRemaining(access.dayPassAnalysesRemaining);
+        }).catch(() => {});
+      }
     }
   }
 
@@ -3963,7 +3989,7 @@ if (urlSourceImages.length > 0) {
                 See the narrative from the other side.
               </div>
             )}
-            {auditHandoff ? <aside className="my-4 rounded-xl border border-sky-800 p-4 text-sm"><p className="font-semibold">Saved audit context is available for {auditHandoff.source.title}.</p><p className="mt-2 text-sky-200">{auditHandoff.focus ? `Focus: ${auditHandoff.focus}` : "Focus: the whole page and its narrative flow"}</p><p className="mt-2 text-neutral-400">Loading this page replaces the current editor workspace. The saved audit remains available.</p><button disabled={isLoading || paidWorkspaceHydration === "hydrating"} className="mt-3 rounded bg-sky-300 px-3 py-2 font-semibold text-neutral-950 disabled:opacity-40" onClick={() => { onClear(); const source=auditHandoff.source; setInputMode("url"); setUrlDraft(source.finalUrl); setImportedUrl({requestedUrl:source.finalUrl,source:{id:`audit-${auditHandoff.id}`,type:"url",title:source.title,originalLocation:source.finalUrl,extractedText:source.text,wordCount:source.text.split(/\s+/).length,truncated:source.truncated,captureMode:"rendered-viewports",images:source.images.map((dataUrl,i)=>({id:`audit-viewport-${i}`,type:"image",role:"viewport",title:`Viewport ${i+1}`,dataUrl,order:i}))}}); setAuditSourceLoaded(true); }}>Load saved page for remediation</button><details className="mt-3"><summary>View audit guidance</summary><div className="mt-3 space-y-4 text-sm leading-relaxed text-neutral-200">
+            {auditHandoff ? <aside className="my-4 rounded-xl border border-sky-800 p-4 text-sm"><p className="font-semibold">Saved audit context is available for {auditHandoff.source.title}.</p><p className="mt-2 text-sky-200">{auditHandoff.focus ? `Focus: ${auditHandoff.focus}` : "Focus: the whole page and its narrative flow"}</p><p className="mt-2 text-neutral-400">Loading this page replaces the current editor workspace. The saved audit remains available.</p><button disabled={isLoading || paidWorkspaceHydration === "hydrating"} className="mt-3 rounded bg-sky-300 px-3 py-2 font-semibold text-neutral-950 disabled:opacity-40" onClick={() => { onClear(); const source=auditHandoff.source; setInputMode("url"); setUrlDraft(source.finalUrl); setImportedUrl({requestedUrl:source.finalUrl,source:{id:`audit-${auditHandoff.id}`,type:"url",title:source.title,originalLocation:source.finalUrl,extractedText:source.text,wordCount:source.text.split(/\s+/).length,truncated:source.truncated,captureMode:"rendered-viewports",images:source.images.map((dataUrl,i)=>({id:`audit-viewport-${i}`,type:"image",role:"viewport",title:`Viewport ${i+1}`,dataUrl,order:i}))}}); setAuditSourceLoaded(true); }}>Load saved page into editor</button>{auditSourceLoaded && <p role="status" className="mt-3 text-sky-200">Your page is loaded. Click Gravitate to run a full analysis of this page, informed by your saved audit findings.</p>}<details className="mt-3"><summary>View audit guidance</summary><div className="mt-3 space-y-4 text-sm leading-relaxed text-neutral-200">
   {auditHandoff.guidance.readerContext && <p><strong>Reader context:</strong> {auditHandoff.guidance.readerContext}</p>}
   {auditHandoff.guidance.summary && <p>{auditHandoff.guidance.summary}</p>}
   {auditHandoff.guidance.selectedFinding ? (
@@ -4025,6 +4051,7 @@ if (urlSourceImages.length > 0) {
   <div className="mt-1 text-xs text-neutral-500">
     Multirrupt Day Pass active • {bookTrialDaysRemaining} day
     {bookTrialDaysRemaining === 1 ? "" : "s"} remaining
+    {dayPassAnalysesRemaining !== null ? ` · ${dayPassAnalysesRemaining} analyses remaining` : ""}
   </div>
 )}
             {!isJumpIn && subscriptionQualifier === "past_due_grace" ? (
@@ -4133,7 +4160,7 @@ if (urlSourceImages.length > 0) {
                 borderColor: MR_GOLD,
               }}
             >
-              Get the US$19 48-Hour Day Pass
+              Get a 48-Hour Pass
             </a>
             <p className="mt-3 text-xs text-amber-100/65">
               Your current work will continue in this browser.
