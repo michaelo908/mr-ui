@@ -1,4 +1,5 @@
 import { supportingHtmlEvidence } from "@/lib/audit/html-evidence";
+import { fetchPublicHtml } from "@/lib/audit/public-html";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import sharp from "sharp";
@@ -96,38 +97,18 @@ async function fetchSupportingPage(initialUrl: URL) {
 
   for (let redirect = 0; redirect <= MAX_HTML_REDIRECTS; redirect += 1) {
     await validatePublicBrowserUrl(currentUrl);
-    const response = await fetch(currentUrl, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(HTML_TIMEOUT_MS),
-      headers: {
-        "user-agent": DESKTOP_USER_AGENT,
-        accept: "text/html,application/xhtml+xml",
-        "accept-language": "en-AU,en;q=0.9",
-      },
-      cache: "no-store",
-    });
+    const response = await fetchPublicHtml(currentUrl, MAX_HTML_BYTES, HTML_TIMEOUT_MS, DESKTOP_USER_AGENT);
 
     if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
+      const location = response.location;
       if (!location || redirect === MAX_HTML_REDIRECTS) {
         throw new Error("The page redirected too many times.");
       }
       currentUrl = new URL(location, currentUrl);
       continue;
     }
-    if (!response.ok) {
-      throw new Error(`The page returned HTTP ${response.status}.`);
-    }
-    const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-    if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) {
-      throw new Error("That address did not return a webpage.");
-    }
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length > MAX_HTML_BYTES) {
-      throw new Error("The webpage is too large to read safely.");
-    }
-
-    const html = bytes.toString("utf8");
+    const contentType = response.contentType.toLowerCase();
+    const html = response.html;
     const text = stripHtmlToReadableText(html);
     const title = extractHtmlTitle(html);
     if (

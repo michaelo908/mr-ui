@@ -200,7 +200,7 @@ test("supporting text remains best-effort and follows only validated redirects",
 
   assert.match(capture, /fetchSupportingPage/);
   assert.match(capture, /new URL\(initialUrl\.toString\(\)\)/);
-  assert.match(capture, /redirect:\s*"manual"/);
+  assert.match(capture, /fetchPublicHtml\(currentUrl/);
   assert.match(capture, /MAX_HTML_REDIRECTS/);
   assert.match(capture, /MAX_HTML_BYTES/);
   assert.match(capture, /validatePublicBrowserUrl\(currentUrl\)/);
