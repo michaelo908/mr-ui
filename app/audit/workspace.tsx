@@ -217,7 +217,7 @@ export default function AuditWorkspace() {
   const [paidKind, setPaidKind] = useState<AuditKind>("comprehensive");
   const [parentId, setParentId] = useState<string | null>(null);
   const [includeReadiness, setIncludeReadiness] = useState(false);
-  const [readerUpdates, setReaderUpdates] = useState(false);
+  const [readerUpdates, setReaderUpdates] = useState(true);
   const running = useRef(false);
   const starting = useRef(false);
   const startingReadiness = useRef(false);
@@ -472,7 +472,7 @@ export default function AuditWorkspace() {
             <span><strong>Include Reader Side AI Answer Readiness at no extra cost</strong><span className="mt-1 block text-neutral-400">We’ll assess the same pages after your audit is complete.</span></span>
           </label>
           <label className="mb-6 flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
-            <input type="checkbox" className="mt-1 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => setReaderUpdates(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => setReaderUpdates(e.target.checked)} />
             <span>When I purchase an audit, send me occasional Reader Side ideas, examples and updates by email. Optional; unsubscribe anytime.</span>
           </label>
           <p className="mb-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
