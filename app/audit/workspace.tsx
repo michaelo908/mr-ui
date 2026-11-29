@@ -607,7 +607,9 @@ export default function AuditWorkspace() {
               <p className="text-amber-200">
                 {job.failure === "The audit did not meet the evidence contract."
                   ? "This audit could not be completed because some of its evidence could not be verified."
-                  : job.failure} Your entitlement has not been consumed.
+                  : job.failure === "The audit response was incomplete."
+                    ? "This audit could not be completed because the analysis was interrupted before it finished."
+                    : job.failure} Your entitlement has not been consumed.
               </p>
             )}
             {job.status === "completed" && job.result && (

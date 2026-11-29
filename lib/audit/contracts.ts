@@ -85,8 +85,8 @@ export const BUDGETS = {
   mini: { input: 24000, output: 2500, reserve: 766000, viewports: 16 },
   comprehensive: {
     input: 150000,
-    output: 18000,
-    reserve: 5000000,
+    output: 32000,
+    reserve: 6400000,
     viewports: 16,
   },
   readiness: { input: 45000, output: 8000, reserve: 2000000, viewports: 0 },
@@ -134,15 +134,15 @@ export function normalizePageContexts(values: unknown, urls: string[]) {
 }
 export function stageBudget(
   kind: AuditKind,
-  pageCount: number,
+  _pageCount: number,
   synthesis: boolean,
 ) {
   if (kind === "mini") return { input: 24000, output: 2500 };
   if (kind === "readiness") return { input: 45000, output: 8000 };
   return synthesis
-    ? { input: 30000, output: 5500 }
+    ? { input: 30000, output: 7000 }
     : {
         input: 24000,
-        output: Math.min(4500, Math.floor(12500 / pageCount)),
+        output: 5000,
       };
 }

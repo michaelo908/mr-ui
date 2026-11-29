@@ -33,12 +33,12 @@ AI Answer Readiness uses Accessibility, Semantic Clarity, Answer Sufficiency, Co
 | Product | Total input allowance | Total output allowance | Reserved job ceiling, USD |
 |---|---:|---:|---:|
 | Discovery | 24,000 | 2,500 | 0.766 |
-| Comprehensive | 150,000 | 18,000 | 5.00 |
+| Comprehensive | 150,000 | 32,000 | 6.40 |
 | AI readiness | 45,000 | 8,000 | 2.00 |
 
 Count the actual multimodal input before generation. No SDK retries. The output allowance includes reasoning. The model stays `gpt-6-astra`, with low reasoning effort. The existing editor governor/rewrite path is not used for audit analysis.
 
-An upgrade that carries a completed Discovery Audit reserves US$4.234 rather than US$5.00, because the first-page capture and page-analysis allowance are not run again. The original Discovery Audit retains its source and report as the evidence record.
+An upgrade that carries a completed Discovery Audit reserves US$5.634 rather than US$6.40, because the first-page capture and page-analysis allowance are not run again. The original Discovery Audit retains its source and report as the evidence record.
 
 Cost accounting uses US$10/million input and US$50/million output without cache discounts. Captures reserve US$0.018 per capture stage for the existing two-attempt ScreenshotOne wrapper; reused captures add no capture allowance. This is a conservative exposure ledger, not a provider invoice. Unknown model outcomes retain the entire stage reservation. Hosting, storage, payment fees and taxes are additional.
 
