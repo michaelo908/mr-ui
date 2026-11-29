@@ -1,5 +1,6 @@
 "use client";
 
+import { exceedsSourceTextLimit, SOURCE_TEXT_LIMIT_ERROR } from "@/lib/source-text-limit";
 import { parseRecommendedAddition } from "@/lib/recommended-addition";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
@@ -93,7 +94,6 @@ import {
   type JumpInHandoffPayload,
 } from "@/lib/jump-in-handoff";
 import {
-  DOCUMENT_MAX_CHARACTERS,
   documentKindForFile,
   type UploadedDocument,
 } from "@/lib/document-upload";
@@ -3519,9 +3519,8 @@ useEffect(() => {
     )
       return;
 
-    const maxCharacters = inputMode === "document" ? DOCUMENT_MAX_CHARACTERS : 30000;
-    if (raw.length > maxCharacters) {
-      alert(`That’s a large input. For best results, keep it under ${maxCharacters.toLocaleString()} characters.`);
+    if (exceedsSourceTextLimit(raw)) {
+      alert(SOURCE_TEXT_LIMIT_ERROR);
       return;
     }
 
@@ -4069,6 +4068,14 @@ if (urlSourceImages.length > 0) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            <a
+              href="https://multirrupt.com/multirrupt-answers/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl border border-neutral-800 px-3 py-2 text-sm hover:bg-neutral-900"
+            >
+              Multirrupt Answers
+            </a>
             {!isJumpIn && isSubscribed === false ? (
               <button
                 onClick={handleSubscribe}

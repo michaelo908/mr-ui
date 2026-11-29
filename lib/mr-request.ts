@@ -1,3 +1,4 @@
+import { analysisSourceText, exceedsSourceTextLimit, SOURCE_TEXT_LIMIT_ERROR } from "@/lib/source-text-limit";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   RECOMMENDED_ADDITION_CONTRACT,
@@ -221,12 +222,19 @@ export async function handleMrRequest(
     maxPastedTextWords?: number;
   } = {}
 ) {
+  const routeStartedAt = Date.now();
+  const requestId = crypto.randomUUID();
+  const logRouteTiming = (stage: string, details: Record<string, string | number | boolean | null> = {}) => {
+    console.info("mr_route_timing", { stage, request_id: requestId, timestamp: new Date().toISOString(), duration_ms: Date.now() - routeStartedAt, ...details });
+  };
+  logRouteTiming("route_entry");
   const signalContext = signalContextFromRequest(req);
   const analysisId = req.headers.get("x-gravitas-analysis-id");
   const MR_API_URL = process.env.MR_API_URL;
   const MR_API_KEY = process.env.MR_API_KEY;
 
   if (!MR_API_URL || !MR_API_KEY) {
+    logRouteTiming("route_response_returned", { status_code: 500 });
     return NextResponse.json(
       { error: "Missing MR_API_URL or MR_API_KEY in .env.local" },
       { status: 500 }
@@ -236,9 +244,16 @@ export async function handleMrRequest(
   let body: any;
   try {
     body = await req.json();
+    logRouteTiming("request_body_parse_completed");
     console.log("MR_UI route.ts incoming mode:", body?.mode, "mr_heresy:", body?.mr_heresy);
   } catch {
+    logRouteTiming("route_response_returned", { status_code: 400 });
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  if (exceedsSourceTextLimit(analysisSourceText(body ?? {}))) {
+    logRouteTiming("route_response_returned", { status_code: 413 });
+    return NextResponse.json({ error: SOURCE_TEXT_LIMIT_ERROR }, { status: 413 });
   }
 
   const heresyMode = isMrHeresyMode(body);
@@ -273,6 +288,7 @@ export async function handleMrRequest(
     Array.isArray(imageData) &&
     imageData.length > maxUrlViewports
   ) {
+    logRouteTiming("route_response_returned", { status_code: 400 });
     return NextResponse.json(
       {
         error: `Rendered URL analysis supports up to ${maxUrlViewports} ordered viewports.`,
@@ -293,6 +309,7 @@ export async function handleMrRequest(
         : "";
     const wordCount = entitlementSourceText.trim().split(/\s+/).filter(Boolean).length;
     if (!entitlementSourceText || wordCount > options.maxPastedTextWords) {
+      logRouteTiming("route_response_returned", { status_code: 400 });
       return NextResponse.json(
         {
           error: `The free embedded session supports pasted text up to ${options.maxPastedTextWords} words.`,
@@ -408,6 +425,7 @@ Any extracted page text in the input is supporting readability assistance only. 
   }
 
   try {
+    logRouteTiming("railway_fetch_started");
     const upstream = await fetch(MR_API_URL, {
       method: "POST",
       headers: {
@@ -417,6 +435,7 @@ Any extracted page text in the input is supporting readability assistance only. 
       body: JSON.stringify(patchedBody),
     });
 
+    logRouteTiming("railway_response_received", { status_code: upstream.status });
     const text = await upstream.text();
 
     const analysisProperties = {
@@ -460,6 +479,7 @@ Any extracted page text in the input is supporting readability assistance only. 
         typeof json?.output === "string" &&
         !isValidRewriteCandidate(extractRewriteOrRaw(json.output), "", cadence)
       ) {
+        logRouteTiming("route_response_returned", { status_code: 502 });
         return NextResponse.json(
           { error: "The rewrite could not be completed." },
           { status: 502 }
@@ -473,19 +493,23 @@ Any extracted page text in the input is supporting readability assistance only. 
           });
         }
       }
+      logRouteTiming("route_response_returned", { status_code: upstream.status });
       return NextResponse.json(json, { status: upstream.status });
     }
+    logRouteTiming("route_response_returned", { status_code: upstream.status });
     return new NextResponse(text, {
       status: upstream.status,
       headers: { "Content-Type": "text/plain" },
     });
   } catch (err: any) {
+    logRouteTiming("railway_fetch_failed", { error_class: typeof err?.name === "string" ? err.name : "UnknownError", is_abort: err?.name === "AbortError" });
     after(() => recordSignal(signalContext.surface === "jump-in" && rewriteOnlyRequest ? "workflow.rewrite_failed" : "analysis.failed", {
       ...signalContext,
       verified: true,
       dedupeKey: analysisId ? `analysis:${analysisId}:failed` : null,
       properties: { failure_stage: "upstream_transport" },
     }));
+    logRouteTiming("route_response_returned", { status_code: 502 });
     return NextResponse.json(
       { error: "Upstream request failed", detail: String(err?.message ?? err) },
       { status: 502 }
