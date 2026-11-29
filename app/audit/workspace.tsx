@@ -217,7 +217,7 @@ export default function AuditWorkspace() {
   const [paidKind, setPaidKind] = useState<AuditKind>("comprehensive");
   const [parentId, setParentId] = useState<string | null>(null);
   const [includeReadiness, setIncludeReadiness] = useState(false);
-  const [readerUpdates, setReaderUpdates] = useState(true);
+  const [readerUpdates, setReaderUpdates] = useState(false);
   const running = useRef(false);
   const starting = useRef(false);
   const startingReadiness = useRef(false);
