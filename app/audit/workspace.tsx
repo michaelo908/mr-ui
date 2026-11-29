@@ -500,10 +500,10 @@ export default function AuditWorkspace() {
             </button>
             {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("mini", true)}>Run Discovery test</button>}
           </div>
-          <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just US$5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
+          <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just $5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
           <details className="mt-3 text-sm text-neutral-400">
             <summary className="cursor-pointer">What’s included and how the credit works</summary>
-            <p className="mt-2">Your Discovery Audit includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One US$5 credit can be applied to a comprehensive audit, even for a different site; credits do not stack. When the homepage matches, your saved evidence and findings carry forward.</p>
+            <p className="mt-2">Your Discovery Audit includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One $5 credit can be applied to a comprehensive audit, even for a different site; credits do not stack. When the homepage matches, your saved evidence and findings carry forward.</p>
           </details>
           <div className="mt-6 border-t border-neutral-800 pt-5">
             <div className="flex flex-wrap gap-3">
@@ -551,7 +551,7 @@ export default function AuditWorkspace() {
             <p className="mt-2 text-sm text-neutral-300">Up to five pages. A clear plan for what to improve first.</p>
             <details className="mt-3 text-sm text-neutral-400">
               <summary className="cursor-pointer">Audit and subscription details</summary>
-              <p className="mt-2">Includes individual page assessments, cross-page synthesis and prioritised remedies. One unused US$5 Discovery Audit credit reduces the price to US$54, even for a different site. A completed Discovery Audit’s homepage evidence and findings carry forward when the homepage matches. Subscribers receive one comprehensive audit per billing period, with no rollover. Failed runs do not consume the allowance.</p>
+              <p className="mt-2">Includes individual page assessments, cross-page synthesis and prioritised remedies. One unused $5 Discovery Audit credit reduces the price to $54, even for a different site. A completed Discovery Audit’s homepage evidence and findings carry forward when the homepage matches. Subscribers receive one comprehensive audit per billing period, with no rollover. Failed runs do not consume the allowance.</p>
             </details>
           </div>
         </section>
