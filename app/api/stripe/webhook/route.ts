@@ -1,3 +1,4 @@
+import { isDayPassPrice } from "@/lib/day-pass-prices";
 import { fulfilAuditPayment } from "@/lib/audit/payments";
 import { requireAuditEnvironment } from "@/lib/audit/server";
 import { readJumpInPurchaseReference } from "@/lib/signals/jump-in-purchase";
@@ -311,7 +312,7 @@ async function processCheckout(event: Stripe.Event, session: Stripe.Checkout.Ses
   }
   const jumpInReference = readJumpInPurchaseReference(session.client_reference_id);
   const lineItems = await checkoutLineItems(session.id);
-  const isDayPass = lineItems.data.some((item) => item.price?.id === GRAVITAS_DAY_PASS_PRICE_ID);
+  const isDayPass = lineItems.data.some((item) => isDayPassPrice(item.price?.id, GRAVITAS_DAY_PASS_PRICE_ID, process.env.STRIPE_PREVIOUS_DAY_PASS_PRICE_ID));
   if (isDayPass) {
     await fulfilDayPass(event, session);
     after(() => recordSignal("purchase.day_pass_completed", {
