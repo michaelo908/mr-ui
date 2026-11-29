@@ -41,6 +41,13 @@ await assert.rejects(()=>db.query("select create_reader_audit($1,$2,null,'readin
 // Execution-day reservations also cover carried-over jobs and roll back on exhaustion.
 await assert.rejects(()=>db.query('select claim_reader_audit_step($1,$2,1000,0,1)',[second,uuid()]),/Daily processing budget/);
 assert.equal((await db.query('select attempts from reader_audits where id=$1',[second])).rows[0].attempts,0);
+// A configured higher limit must apply to execution as well as new jobs.
+await db.query('update reader_audit_daily_budget set execution_microusd=24999500');
+const higherLease=uuid();
+const higherClaim=await db.query('select claim_reader_audit_step($1,$2,1000,0,250000000) r',[second,higherLease]);
+assert.ok(higherClaim.rows[0].r);
+await db.query("select finish_reader_audit_step($1,$2,null,null,false,'test failure',0,'{}')",[second,higherLease]);
+await db.query('update reader_audit_daily_budget set execution_microusd=0');
 assert.equal((await db.query("select has_table_privilege('anon','reader_audits','select') allowed")).rows[0].allowed,false);
 console.log('PASS: duplicate create, exclusive lease, stale lease fencing, failure release, unknown-cost retention, retry success, consumption, renewal, expired period, daily budget rollback, stale-step fencing, two-attempt ceiling.');
 await db.exec(await readFile(new URL('../supabase/migrations/202611280002_paid_homepage_audit.sql',import.meta.url),'utf8'));

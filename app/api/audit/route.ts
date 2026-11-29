@@ -123,7 +123,7 @@ export async function POST(req: Request) {
       carrySourceId = matchingDiscoverySource(source, actor.user.id, urls[0]);
     }
     const daily = Number(process.env.AUDIT_DAILY_USD || "25");
-    if (!Number.isFinite(daily) || daily <= 0 || daily > 100)
+    if (!Number.isFinite(daily) || daily <= 0 || daily > 250)
       throw new Error("Audit daily budget is not configured.");
     const { data, error } = await auditAdmin().rpc("create_reader_audit", {
       p_id: body.id,

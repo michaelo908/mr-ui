@@ -349,11 +349,11 @@ export async function advance(job: AuditJob) {
     budget.output * 50 +
     (job.kind !== "readiness" && !synthesis ? 18000 : 0);
   const dailyLimit = Number(process.env.AUDIT_DAILY_USD || "25");
-  if (!Number.isFinite(dailyLimit) || dailyLimit <= 0 || dailyLimit > 100) throw new Error("Invalid daily processing limit.");
+  if (!Number.isFinite(dailyLimit) || dailyLimit <= 0 || dailyLimit > 250) throw new Error("Invalid daily processing limit.");
   const lease = crypto.randomUUID();
   const { data: claimed, error: claimError } = await db.rpc(
     "claim_reader_audit_step",
-    { p_id: job.id, p_lease: lease, p_cost: maximumCost, p_step: job.step },
+    { p_id: job.id, p_lease: lease, p_cost: maximumCost, p_step: job.step, p_daily_limit: Math.floor(dailyLimit * 1000000) },
   );
   if (claimError) throw new Error(claimError.message);
   if (!claimed || claimed.blocked) return;
