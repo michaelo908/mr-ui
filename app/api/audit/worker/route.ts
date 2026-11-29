@@ -14,6 +14,7 @@ export async function POST(req:Request){
   if(!data){
    const mode=process.env.AUDIT_DELIVERY_MODE;
    if(mode!=="live" && !(mode==="test" && process.env.AUDIT_DELIVERY_TEST_ENABLED==="true" && process.env.AUDIT_DELIVERY_TEST_AUDIT_ID))return NextResponse.json({worked:false});
+   if(!process.env.RESEND_API_KEY || !process.env.NEXT_PUBLIC_APP_URL || (mode==="live" && !process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_")))return NextResponse.json({worked:false});
    const retryBefore=new Date(Date.now()-5*60*1000).toISOString();
    let query=auditAdmin().from("reader_audit_deliveries").select("audit_id").lt("attempts",5).or(`and(status.eq.pending,updated_at.lt.${retryBefore}),and(status.eq.sending,lease_until.lt.${now})`).order("updated_at").limit(1);
    if(mode==="test")query=query.eq("audit_id",process.env.AUDIT_DELIVERY_TEST_AUDIT_ID!);

@@ -13,10 +13,11 @@ export async function deliverReaderAudit(job: AuditJob) {
   const testMode = mode === "test";
   if ((mode !== "live" && !testMode) || job.status !== "completed" || job.kind === "readiness" || !job.user_id || !job.result) return;
   if (testMode && (!process.env.AUDIT_DELIVERY_TEST_RECIPIENT || job.id !== process.env.AUDIT_DELIVERY_TEST_AUDIT_ID)) return;
-  if (!process.env.RESEND_API_KEY || !process.env.NEXT_PUBLIC_APP_URL || (!testMode && !process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_"))) throw new Error("Audit delivery is not configured.");
   const db = auditAdmin();
   const { error: queueError } = await db.from("reader_audit_deliveries").upsert({ audit_id: job.id }, { onConflict: "audit_id", ignoreDuplicates: true });
   if (queueError) throw new Error("Could not queue audit delivery.");
+  // Retain the pending delivery when configuration is temporarily unavailable.
+  if (!process.env.RESEND_API_KEY || !process.env.NEXT_PUBLIC_APP_URL || (!testMode && !process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_"))) throw new Error("Audit delivery is not configured.");
   const lease = crypto.randomUUID();
   const { data: claimed, error: claimError } = await db.rpc("claim_reader_audit_delivery", { p_id: job.id, p_lease: lease });
   if (claimError) throw new Error("Could not claim audit delivery.");
