@@ -2,7 +2,9 @@
 
 ## Scope and deployment boundary
 
-Approved scope: a US$5 homepage mini, with one non-stacking US$5 credit toward a US$59 comprehensive audit; US$59 for up to five explicitly selected URLs including the user-identified homepage; optional US$29 AI Answer Readiness on those same captured pages. No discovery crawl. An active US$97 subscription enables audit remediation; the existing Day Pass is not offered in this audit journey. One comprehensive audit per paid subscription billing period, no rollover, failures do not consume the allowance.
+Current staging scope: a $5 Reader Discovery Audit of a homepage, with one non-stacking $5 credit toward a $59 Reader Side Comprehensive Audit of up to five explicitly selected URLs, including the user-identified homepage. Optional Reader Side AI Answer Readiness is included with either audit and reuses the selected pages. Page suggestions read links on the supplied homepage; they do not crawl the site. Improving a page uses the Multirrupt editor with an active $97 subscription or a $29 48-Hour Pass (10 analyses, rewrites separate). One comprehensive audit per paid subscription billing period, no rollover; failed runs do not consume the allowance.
+
+The dated sections below are historical checkpoints, not the current product specification. Production release requires a fresh review and explicit launch approval.
 
 Frontend implementation starts at staging f32fee4867edcecbec987939b0107cc80786925e. Backend starts at 759dde1724b824957c3d7b3801b3eebe1ee15181. Existing unrelated working copies are untouched. All new audit paths are disabled unless explicitly enabled for the dedicated staging frontend, staging API, staging Supabase project and Stripe test key. Production promotion is not authorised.
 
@@ -17,7 +19,7 @@ AI Answer Readiness uses Accessibility, Semantic Clarity, Answer Sufficiency, Co
 ## Architecture and persistence
 
 - New `/audit` workspace and account-owned saved reports. Anonymous access uses a 256-bit HttpOnly capability cookie; sign-in can claim those reports. Browser roles cannot read the underlying audit tables or private source bucket directly.
-- Capture each explicit URL once; preserve text, four ordered desktop viewports, technical observations, timestamp and coverage limits in private Supabase Storage. Capture limits are visible to readers. The maximum stored object size is 8 MB.
+- Capture each explicit URL once; preserve supporting text, selected desktop views, technical observations, timestamp and coverage limits in private Supabase Storage. Discovery uses up to 16 sampled views; Comprehensive currently uses up to the first four views per page. Supporting text is capped at 50,000 characters per page. Capture limits are visible to readers. The maximum stored object size is 8 MB.
 - Run one page stage per URL, followed by one cross-page synthesis using the individual reports and their cited evidence. AI readiness reuses the original source objects. Completed reports do not trigger model calls when reopened.
 - When a completed paid mini is upgraded with its US$5 credit, its matching homepage source and page report are carried into the comprehensive job. The comprehensive job starts at the next selected page, then synthesises all pages including the carried homepage. A changed homepage URL deliberately falls back to a new full assessment rather than treating stale evidence as current.
 - Jobs, stage leases and usage reservations are persisted in PostgreSQL. A worker thread in the existing staging Railway service polls the existing staging frontend once per minute when idle, or two seconds after completing a stage. No additional queue service or hosting project is introduced. Jobs continue after browser closure and recover after expired leases. Failed stages require a deliberate retry; there are at most two attempts per stage.
@@ -30,17 +32,17 @@ AI Answer Readiness uses Accessibility, Semantic Clarity, Answer Sufficiency, Co
 
 | Product | Total input allowance | Total output allowance | Reserved job ceiling, USD |
 |---|---:|---:|---:|
-| Mini | 12,000 | 2,500 | 0.55 |
-| Comprehensive | 80,000 | 18,000 | 4.00 |
+| Discovery | 24,000 | 2,500 | 0.766 |
+| Comprehensive | 100,000 | 18,000 | 4.00 |
 | AI readiness | 45,000 | 8,000 | 2.00 |
 
 Count the actual multimodal input before generation. No SDK retries. The output allowance includes reasoning. The model stays `gpt-6-astra`, with low reasoning effort. The existing editor governor/rewrite path is not used for audit analysis.
 
-An upgrade that carries a completed mini reserves US$3.45 rather than US$4.00, because the first-page capture and page-analysis allowance are not run again. The original mini retains its source and report as the evidence record.
+An upgrade that carries a completed Discovery Audit reserves US$3.234 rather than US$4.00, because the first-page capture and page-analysis allowance are not run again. The original Discovery Audit retains its source and report as the evidence record.
 
 Cost accounting uses US$10/million input and US$50/million output without cache discounts. Captures reserve US$0.018 per capture stage for the existing two-attempt ScreenshotOne wrapper; reused captures add no capture allowance. This is a conservative exposure ledger, not a provider invoice. Unknown model outcomes retain the entire stage reservation. Hosting, storage, payment fees and taxes are additional.
 
-`AUDIT_DAILY_USD` defaults to 25, maximum 100. Both new job reservations and execution-day stage reservations enforce that ceiling, so previous-day backlog cannot bypass the execution limit. A default three-new-jobs-per-day limit applies to both a pseudonymous address bucket and owner bucket, separately for mini, comprehensive and readiness. Mini attempts cannot exhaust a purchased assessment's allowance. The table ledger is authoritative; Signals reports linked conversion and processing exposure, including failed and uncertain attempts.
+`AUDIT_DAILY_USD` defaults to 25, maximum 100. Both new job reservations and execution-day stage reservations enforce that ceiling, so previous-day backlog cannot bypass the execution limit. A three-new-jobs-per-day limit applies to pseudonymous address and owner buckets scoped to each entitlement; separate purchases cannot exhaust one another's retry allowance. The table ledger is authoritative; Signals reports linked conversion and processing exposure, including failed and uncertain attempts.
 
 The mini's normal cost should be measured during calibration; its budget is not a claim about observed average cost. Review the allowance against evidence quality before increasing volume. Stored anonymous source retention and paid-source lifecycle should be reviewed before a public launch; this staging version does not run a destructive retention sweep.
 
