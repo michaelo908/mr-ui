@@ -192,7 +192,7 @@ export function buildHighlights(rows: DashboardSignal[]) {
   const snapshot = buildFounderSnapshot(rows);
   const highlights: string[] = [];
   if (!snapshot.sessions) return ["No production sessions were recorded in this period."];
-  highlights.push(`${snapshot.completed} verified analyses completed from ${snapshot.starts} starts (${Math.round(snapshot.completionRate * 100)}%).`);
+  highlights.push(`${snapshot.completed} verified analyses completed and ${snapshot.starts} analyses started in this period.`);
   const verifiedCompletions = rows.filter((row) => row.signal_name === "analysis.completed" && row.verified);
   const sources = verifiedCompletions.reduce<Record<string, number>>((totals, row) => {
     const source = String(row.properties?.source_mode ?? "unknown");

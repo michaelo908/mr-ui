@@ -91,7 +91,7 @@ test("funnel purchase stage counts only distinct rewrite-eligible journeys", () 
 test("highlights are concise and derived only from the selected rows", () => {
   const highlights = buildHighlights(rows);
   assert.ok(highlights.length <= 4);
-  assert.match(highlights.join(" "), /1 verified analyses completed from 2 starts/);
+  assert.match(highlights.join(" "), /1 verified analyses completed and 2 analyses started in this period/);
   assert.match(highlights.join(" "), /url was the most-completed/);
 });
 
