@@ -4,6 +4,7 @@ import {
   type DashboardSignal,
 } from "@/lib/signals/dashboard";
 import { auditMetrics, type AuditUsage } from "./metrics";
+import { budgetSnapshot } from "./budget";
 export async function AuditSignalsPanel({
   since,
   until,
@@ -29,6 +30,11 @@ export async function AuditSignalsPanel({
     );
   const admin = getSignalsAdminClient();
   if (!admin) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: dailyBudget, error: budgetError } = await admin.from("reader_audit_daily_budget").select("reserved_microusd,execution_microusd").eq("day", today).maybeSingle();
+  const budget = budgetError ? null : budgetSnapshot(dailyBudget, process.env.AUDIT_DAILY_USD);
+  const alertMode = process.env.AUDIT_BUDGET_ALERT_MODE;
+  const alertsReady = ((staging && alertMode === "test" && (process.env.AUDIT_ENVIRONMENT || "staging") === "staging") || (!staging && alertMode === "live")) && Boolean(process.env.AUDIT_BUDGET_ALERT_EMAIL && process.env.RESEND_API_KEY && process.env.NEXT_PUBLIC_APP_URL);
   // Operational queue state is current, independent of the reporting window.
   const now = new Date().toISOString();
   const { data: deliveryFailures, error: deliveryError, count: deliveryFailureCount } = await admin
@@ -54,6 +60,11 @@ export async function AuditSignalsPanel({
   return (
     <section className="mt-8 rounded-2xl border border-neutral-800 p-5">
       <h2 className="text-xl font-semibold">Reader Side Audit{staging ? " · staging" : ""}</h2>
+      <div className={`mt-4 rounded-lg border p-4 ${budget && budget.percent >= 90 ? "border-red-600 text-red-200" : budget && budget.percent >= 70 ? "border-amber-600 text-amber-200" : "border-neutral-700 text-neutral-300"}`}>
+        <p className="font-semibold">Daily processing capacity {budget ? `· ${budget.percent.toFixed(1)}%` : "· unavailable"}</p>
+        {budget && <><p className="mt-1">${budget.used.toFixed(2)} of ${budget.limit.toFixed(2)} reserved · resets at midnight UTC</p><p className="mt-1 text-sm">Admission reservations: ${budget.reserved.toFixed(2)} · processing reservations: ${budget.execution.toFixed(2)}. The higher figure determines the limit; these are capacity reservations, not actual spending.</p></>}
+        <p className="mt-1 text-sm">70% and 90% email alerts: {alertsReady ? "configured" : "not configured"}.</p>
+      </div>
       <p className="mt-3 text-sm text-neutral-400">
         Report email delivery: {process.env.AUDIT_DELIVERY_MODE === "live" ? "enabled" : process.env.AUDIT_DELIVERY_MODE === "test" && process.env.AUDIT_DELIVERY_TEST_ENABLED === "true" ? "restricted test" : "disabled"}.
       </p>
