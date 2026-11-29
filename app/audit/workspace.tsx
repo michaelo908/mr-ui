@@ -254,15 +254,14 @@ export default function AuditWorkspace() {
     void api("/api/audit/claim", {})
       .catch(() => {})
       .then(refresh)
-      .then((data) => {
+      .then(async (data) => {
         const requestedReport = q.get("report");
         if (!requestedReport || !data.signedIn) return;
-        const saved = (data.audits as AuditJob[]).find((audit) => audit.id === requestedReport && audit.status === "completed");
-        if (saved) {
-          setJob(saved);
-          void api(`/api/audit/${saved.id}`).catch(() => {});
-          requestAnimationFrame(() => reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-        }
+        if (!/^[\da-f-]{36}$/i.test(requestedReport)) throw new Error("Audit unavailable.");
+        const { audit } = await api(`/api/audit/${encodeURIComponent(requestedReport)}`);
+        if (audit.status !== "completed") throw new Error("This audit is not complete yet. You can find it in your saved audits.");
+        setJob(audit);
+        requestAnimationFrame(() => reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
       })
       .catch((e) => setError(e.message))
       .finally(() => setAccountLoading(false));
@@ -499,6 +498,7 @@ export default function AuditWorkspace() {
               Reader Discovery Audit · $5
             </button>
             {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("mini", true)}>Run Discovery test</button>}
+            {checkout && paidKind === "mini" && <button className={button} disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery Audit</button>}
           </div>
           <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just $5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
           <details className="mt-3 text-sm text-neutral-400">
@@ -532,16 +532,16 @@ export default function AuditWorkspace() {
                   Reader Side Comprehensive Audit · $59
                 </a>
               )}
-              {checkout && (
+              {checkout && paidKind !== "mini" && (
                 <button
                   className={button}
-                  disabled={busy}
+                  disabled={busy || accountLoading || !signedIn}
                   onClick={() => void start(paidKind)}
                 >
                   Start purchased{" "}
                   {paidKind === "readiness"
                     ? "Reader Side AI Answer Readiness"
-                    : "audit"}
+                    : "Comprehensive Audit"}
                 </button>
               )}
             </div>
