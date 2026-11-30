@@ -1,3 +1,7 @@
+import { isDayPassPrice } from "@/lib/day-pass-prices";
+import { fulfilAuditPayment } from "@/lib/audit/payments";
+import { requireAuditEnvironment } from "@/lib/audit/server";
+import { readJumpInPurchaseReference } from "@/lib/signals/jump-in-purchase";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { headers } from "next/headers";
@@ -7,6 +11,7 @@ import { recordSignal } from "@/lib/signals/server";
 import { sendMetaPurchase } from "@/lib/meta-capi";
 import { sanitizeAttribution } from "@/lib/signals/contracts";
 import {
+  addMailchimpLead,
   describeMailchimpFailure,
   syncExistingMailchimpLifecycle,
   tagExistingMailchimpDayPassBuyer,
@@ -234,9 +239,20 @@ async function syncLifecycleMarketing(
 }
 
 async function fulfilDayPass(event: Stripe.Event, session: Stripe.Checkout.Session) {
-  const email = session.customer_details?.email;
+  let email = session.customer_details?.email;
   if (!email) throw new WebhookFailure("checkout_email_missing", false);
-  const userId = await findOrCreateUser(email);
+  let userId: string;
+  if (session.metadata?.reader_side_pass_owner) {
+    const owner = session.metadata.reader_side_pass_owner;
+    const live = requireAuditEnvironment();
+    if (event.livemode !== live || session.livemode !== live || session.client_reference_id !== owner || !/^[a-f0-9-]{36}$/i.test(owner)) throw new WebhookFailure("audit_pass_owner_invalid", false);
+    const { data, error } = await supabase.auth.admin.getUserById(owner);
+    if (error || !data.user?.email || !data.user.email_confirmed_at) throw new WebhookFailure("audit_pass_owner_unavailable");
+    userId = owner;
+    email = data.user.email;
+  } else {
+    userId = await findOrCreateUser(email);
+  }
   const entitlement = await grantDayPass(userId, event);
 
   const communicationErrors: WebhookFailure[] = [];
@@ -283,14 +299,26 @@ async function checkoutLineItems(sessionId: string) {
 }
 
 async function processCheckout(event: Stripe.Event, session: Stripe.Checkout.Session) {
+  if (await fulfilAuditPayment(session)) {
+    if (process.env.AUDIT_MARKETING_MODE === "live" && session.metadata?.reader_side_updates === "yes" && session.customer_details?.email) {
+      await runSideEffect(event.id, `mailchimp:reader-side:${session.id}`, async () => {
+        await addMailchimpLead({
+          email: session.customer_details!.email!, firstName: "", tag: "reader_side_audit",
+          consentTag: "reader_side_updates_consent_2026_11_29", doorway: "reader-side",
+        });
+      });
+    }
+    return;
+  }
+  const jumpInReference = readJumpInPurchaseReference(session.client_reference_id);
   const lineItems = await checkoutLineItems(session.id);
-  const isDayPass = lineItems.data.some((item) => item.price?.id === GRAVITAS_DAY_PASS_PRICE_ID);
+  const isDayPass = lineItems.data.some((item) => isDayPassPrice(item.price?.id, GRAVITAS_DAY_PASS_PRICE_ID, process.env.STRIPE_PREVIOUS_DAY_PASS_PRICE_ID));
   if (isDayPass) {
     await fulfilDayPass(event, session);
     after(() => recordSignal("purchase.day_pass_completed", {
-      visitorId: session.metadata?.gravitas_visitor_id || null,
-      sessionId: session.metadata?.gravitas_session_id || null,
-      surface: session.metadata?.gravitas_surface === "jump-in" ? "jump-in" : "paid",
+      visitorId: session.metadata?.gravitas_visitor_id || jumpInReference?.visitorId || null,
+      sessionId: session.metadata?.gravitas_session_id || jumpInReference?.sessionId || null,
+      surface: session.metadata?.gravitas_surface === "jump-in" || jumpInReference ? "jump-in" : "paid",
       verified: true,
       isTest: !event.livemode,
       dedupeKey: `stripe:${event.id}:day-pass`,
@@ -305,10 +333,10 @@ async function processCheckout(event: Stripe.Event, session: Stripe.Checkout.Ses
     }
   }
   after(() => recordSignal("purchase.checkout_completed", {
-    visitorId: session.metadata?.gravitas_visitor_id || null,
-    sessionId: session.metadata?.gravitas_session_id || null,
+    visitorId: session.metadata?.gravitas_visitor_id || jumpInReference?.visitorId || null,
+    sessionId: session.metadata?.gravitas_session_id || jumpInReference?.sessionId || null,
     userId: session.metadata?.user_id || null,
-    surface: session.metadata?.gravitas_surface === "jump-in" ? "jump-in" : "paid",
+    surface: session.metadata?.gravitas_surface === "jump-in" || jumpInReference ? "jump-in" : "paid",
     verified: true,
     isTest: !event.livemode,
     firstTouch: stripeAttribution(session.metadata, "ft"),

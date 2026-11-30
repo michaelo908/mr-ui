@@ -98,10 +98,10 @@ export default function LoginPage() {
       if (handledHash) return;
 
       const {
-        data: { session },
-      } = await supabase.auth.getSession();
+        data: { user },
+      } = await supabase.auth.getUser();
 
-      if (mounted && session) {
+      if (mounted && user) {
         window.location.href = getValidatedNextTarget();
       }
     }
@@ -111,11 +111,18 @@ export default function LoginPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!mounted) return;
+      if (!mounted || !session || (event !== "SIGNED_IN" && event !== "INITIAL_SESSION")) return;
 
-      if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
-        window.location.href = getValidatedNextTarget();
-      }
+      // Supabase holds its auth lock while notifying listeners. Defer the
+      // network call until the callback has returned to avoid a session deadlock.
+      window.setTimeout(() => {
+        if (!mounted) return;
+        void supabase.auth.getUser().then(({ data: { user } }) => {
+          if (mounted && user) window.location.href = getValidatedNextTarget();
+        }).catch(() => {
+          // Keep the sign-in screen available if session verification fails.
+        });
+      }, 0);
     });
 
     return () => {

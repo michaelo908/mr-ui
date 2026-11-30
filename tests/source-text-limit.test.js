@@ -8,7 +8,7 @@ const limits = require('../lib/source-text-limit.ts');
 const { buildAnalysisInput } = require('../lib/gravitas-analysis-request.ts');
 
 function loadRoute() {
-  const source = fs.readFileSync('app/api/mr/route.ts', 'utf8');
+  const source = fs.readFileSync('lib/mr-request.ts', 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   const calls = [];
   const exports = {};

@@ -1,9 +1,12 @@
+import { supportingHtmlEvidence } from "@/lib/audit/html-evidence";
+import { fetchPublicHtml } from "@/lib/audit/public-html";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import sharp from "sharp";
 import { captureFullPagePng } from "@/lib/screenshotone";
 import {
   calculateViewportPositions,
+  calculateDiscoveryPositions,
   extractHtmlTitle,
   MAX_URL_VIEWPORTS,
   stripHtmlToReadableText,
@@ -19,6 +22,8 @@ const HTML_TIMEOUT_MS = 15_000;
 const MAX_HTML_BYTES = 5_000_000;
 const MAX_HTML_REDIRECTS = 5;
 const MAX_SUPPORTING_TEXT = 28_000;
+export const AUDIT_MAX_SUPPORTING_TEXT = 50_000;
+const DISCOVERY_CAPTURE_HEIGHT = 24_000;
 const DESKTOP_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
   "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
@@ -92,38 +97,18 @@ async function fetchSupportingPage(initialUrl: URL) {
 
   for (let redirect = 0; redirect <= MAX_HTML_REDIRECTS; redirect += 1) {
     await validatePublicBrowserUrl(currentUrl);
-    const response = await fetch(currentUrl, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(HTML_TIMEOUT_MS),
-      headers: {
-        "user-agent": DESKTOP_USER_AGENT,
-        accept: "text/html,application/xhtml+xml",
-        "accept-language": "en-AU,en;q=0.9",
-      },
-      cache: "no-store",
-    });
+    const response = await fetchPublicHtml(currentUrl, MAX_HTML_BYTES, HTML_TIMEOUT_MS, DESKTOP_USER_AGENT);
 
     if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
+      const location = response.location;
       if (!location || redirect === MAX_HTML_REDIRECTS) {
         throw new Error("The page redirected too many times.");
       }
       currentUrl = new URL(location, currentUrl);
       continue;
     }
-    if (!response.ok) {
-      throw new Error(`The page returned HTTP ${response.status}.`);
-    }
-    const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-    if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) {
-      throw new Error("That address did not return a webpage.");
-    }
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length > MAX_HTML_BYTES) {
-      throw new Error("The webpage is too large to read safely.");
-    }
-
-    const html = bytes.toString("utf8");
+    const contentType = response.contentType.toLowerCase();
+    const html = response.html;
     const text = stripHtmlToReadableText(html);
     const title = extractHtmlTitle(html);
     if (
@@ -137,6 +122,7 @@ async function fetchSupportingPage(initialUrl: URL) {
       finalUrl: currentUrl,
       title,
       text,
+      technicalEvidence: supportingHtmlEvidence(html, response.status, contentType),
     };
   }
 
@@ -147,7 +133,8 @@ async function sliceFullPageCapture(
   fullPagePng: Buffer,
   finalUrl: URL,
   requestId: string,
-  maxViewports: number
+  maxViewports: number,
+  discoverySampling: boolean,
 ) {
   if (fullPagePng.length === 0 || fullPagePng.length > MAX_FULL_PAGE_BYTES) {
     throw new Error("The webpage capture was empty or too large.");
@@ -166,7 +153,7 @@ async function sliceFullPageCapture(
     1,
     Math.round((VIEWPORT.height * width) / VIEWPORT.width)
   );
-  const positions = calculateViewportPositions(
+  const positions = (discoverySampling ? calculateDiscoveryPositions : calculateViewportPositions)(
     height,
     scaledViewportHeight,
     maxViewports
@@ -197,6 +184,7 @@ async function sliceFullPageCapture(
       dataUrl: `data:image/jpeg;base64,${bytes.toString("base64")}`,
       altText: `Rendered webpage viewport ${index + 1} of ${positions.length}`,
       order: index,
+      topOffset: top,
     });
   }
 
@@ -214,16 +202,18 @@ async function sliceFullPageCapture(
     emittedBytes: totalBytes,
   });
 
-  return images.map((image, index) => ({
+  return { images: images.map((image, index) => ({
     ...image,
     title: `Viewport ${index + 1} of ${images.length}`,
     altText: `Rendered webpage viewport ${index + 1} of ${images.length}`,
-  }));
+  })), imageBytesLimitReached: images.length < positions.length };
 }
 
 export async function captureRenderedPage(
   initialUrl: URL,
-  maxViewports = MAX_VIEWPORTS
+  maxViewports = MAX_VIEWPORTS,
+  maxSupportingText = MAX_SUPPORTING_TEXT,
+  discoverySampling = false,
 ) {
   const safeMaxViewports = Math.max(
     1,
@@ -243,7 +233,7 @@ export async function captureRenderedPage(
   const capture = await captureFullPagePng(
     initialUrl,
     requestId,
-    safeMaxViewports * VIEWPORT.height
+    discoverySampling ? DISCOVERY_CAPTURE_HEIGHT : safeMaxViewports * VIEWPORT.height
   );
   const supportingPage = await supportingPagePromise;
   const finalUrl = supportingPage?.finalUrl ?? initialUrl;
@@ -254,20 +244,24 @@ export async function captureRenderedPage(
     throw new Error(`The page returned HTTP ${targetStatus}.`);
   }
 
-  const images = await sliceFullPageCapture(
+  const { images, imageBytesLimitReached } = await sliceFullPageCapture(
     capture.bytes,
     finalUrl,
     requestId,
-    safeMaxViewports
+    safeMaxViewports,
+    discoverySampling,
   );
   const extractedText = supportingPage?.text ?? "";
 
   return {
     finalUrl,
     title: capture.pageTitle || supportingPage?.title || "",
-    extractedText: extractedText.slice(0, MAX_SUPPORTING_TEXT),
+    extractedText: extractedText.slice(0, maxSupportingText),
+    technicalEvidence: supportingPage?.technicalEvidence ?? "Supporting HTML was unavailable. Technical accessibility is unverified.",
     wordCount: extractedText.split(/\s+/).filter(Boolean).length,
-    truncated: extractedText.length > MAX_SUPPORTING_TEXT,
+    truncated: extractedText.length > maxSupportingText,
     images,
+    imageBytesLimitReached,
+    captureHeightLimitReached: discoverySampling && (await sharp(capture.bytes).metadata()).height! >= DISCOVERY_CAPTURE_HEIGHT,
   };
 }

@@ -23,11 +23,12 @@ test("Day Pass fulfilment grants only 48-hour Multirrupt access", () => {
   assert.doesNotMatch(webhook, /hidden-campaign\.pdf/i);
 });
 
-test("Day Pass UI promises US$19 for 48 hours without a bundled asset", () => {
+test("Day Pass UI offers 48 hours without a stale price or bundled asset", () => {
   const app = read("components/GravitasApp.tsx");
   const entitlement = read("lib/jump-in.ts");
 
-  assert.match(app, /Get the US\$19 48-Hour Day Pass/);
+  assert.match(app, /Get a 48-Hour Pass/);
+  assert.doesNotMatch(app, /Get the US\$19 48-Hour Day Pass/);
   assert.match(app, /48 hours of full Multirrupt access/);
   assert.doesNotMatch(app, /Hidden Campaign/i);
   assert.match(entitlement, /process\.env\.NEXT_PUBLIC_DAY_PASS_URL/);
@@ -37,7 +38,7 @@ test("Jump In and paid renewal share the configured Day Pass destination", () =>
   const app = read("components/GravitasApp.tsx");
 
   assert.match(app, /href=\{JUMP_IN_DAY_PASS_URL\}/);
-  assert.match(app, /window\.location\.assign\(JUMP_IN_DAY_PASS_URL\)/);
+  assert.match(app, /window\.location\.assign\(isJumpIn \? jumpInPurchaseUrl\(JUMP_IN_DAY_PASS_URL/);
   assert.match(
     app,
     /new 48-hour Day Pass here:\\n\\n\$\{JUMP_IN_DAY_PASS_URL\}/
@@ -46,6 +47,6 @@ test("Jump In and paid renewal share the configured Day Pass destination", () =>
 });
 
 test("The Hidden Campaign remains independently available to Multirrupt analysis", () => {
-  const analysisRoute = read("app/api/mr/route.ts");
+  const analysisRoute = (read("app/api/mr/route.ts") + read("lib/mr-request.ts"));
   assert.match(analysisRoute, /hidden campaign/i);
 });
