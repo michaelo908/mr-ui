@@ -210,6 +210,7 @@ export default function AuditWorkspace() {
   const reportRef = useRef<HTMLElement>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [accountLoading, setAccountLoading] = useState(true);
+  const [reportAccessError, setReportAccessError] = useState(false);
   const [ownerTestAccess, setOwnerTestAccess] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -258,7 +259,13 @@ export default function AuditWorkspace() {
         const requestedReport = q.get("report");
         if (!requestedReport || !data.signedIn) return;
         if (!/^[\da-f-]{36}$/i.test(requestedReport)) throw new Error("Audit unavailable.");
-        const { audit } = await api(`/api/audit/${encodeURIComponent(requestedReport)}`);
+        let audit: AuditJob;
+        try {
+          ({ audit } = await api(`/api/audit/${encodeURIComponent(requestedReport)}`));
+        } catch {
+          setReportAccessError(true);
+          return;
+        }
         if (audit.status !== "completed") throw new Error("This audit is not complete yet. You can find it in your saved audits.");
         setJob(audit);
         requestAnimationFrame(() => reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -385,6 +392,7 @@ export default function AuditWorkspace() {
     if (format === "html") window.open(href, "_blank", "noopener,noreferrer");
     else window.location.assign(href);
   }
+  const availableDiscoveries = purchases.filter((purchase) => purchase.kind === "mini").length;
   return (
     <main className="min-h-screen bg-[#151813] px-5 py-10 text-[#eeeae0]">
       <div className="mx-auto max-w-5xl space-y-10">
@@ -407,8 +415,10 @@ export default function AuditWorkspace() {
           <p className="mt-9 text-xs uppercase tracking-[.2em] text-[#aeb6a4]">Powered by <span className="font-bold text-[#eeeae0]">Multirrupt</span></p>
         </header>
         <section className="border border-[#59604e] bg-[#1d211a] p-6 sm:p-8">
+          {reportAccessError && <p role="alert" className="mb-5 rounded-lg border border-amber-700 p-4 text-amber-200">We couldn’t open this saved audit. If you signed in with a different email, sign out and use the Multirrupt account you were signed into when you purchased it. Your payment email may be different. You do not need to pay again. If you still need help, contact support@multirrupt.ai.</p>}
           <p className="mb-3 text-xs uppercase tracking-[.25em] text-[#dbfb71]">Begin here / 01</p>
           <h2 className="font-serif text-3xl">Your selected pages</h2>
+          {availableDiscoveries > 0 && <p role="status" className="mt-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 px-4 py-3 font-semibold text-[#dbfb71]">{availableDiscoveries} × Discovery Audit{availableDiscoveries === 1 ? "" : "s"} available</p>}
           <p className="mt-2 text-sm text-neutral-400">
             Start with your main page, then click “Find pages on this site”.
           </p>
