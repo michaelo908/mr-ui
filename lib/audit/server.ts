@@ -31,7 +31,7 @@ export function requireAuditEnvironment(): boolean {
     && backend.hostname === "multirrupt-api-staging-staging.up.railway.app"
     && database.hostname === "gglalhqmdnbdygcxasyd.supabase.co"
     && process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_");
-  const live = mode === "live" && app.hostname === "multirrupt.ai"
+  const live = mode === "live" && ["multirrupt.ai", "www.multirrupt.ai"].includes(app.hostname)
     && backend.hostname === "multirrupt-api-production.up.railway.app"
     && database.hostname === "ixhbcjippdxzdhlerndj.supabase.co"
     && process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_");
