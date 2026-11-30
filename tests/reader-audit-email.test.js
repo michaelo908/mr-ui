@@ -12,6 +12,8 @@ test('audit delivery email contains a short escaped summary and an account login
   const email = module.exports.readerAuditReadyEmail('https://example.com', id, 'Readers see <great> promise. Some details are unclear. A third sentence.');
   assert.match(email.html, /&lt;great&gt;/);
   assert.doesNotMatch(email.html, /A third sentence/);
+  assert.match(email.text, /different from your payment email/i);
+  assert.match(email.text, /no need to purchase again/i);
   const link = email.text.match(/https:\/\/\S+/)[0];
   assert.equal(new URL(link).searchParams.get('next'), `/audit?report=${id}`);
   assert.throws(() => module.exports.readerAuditReadyEmail('https://example.com', 'bad', 'Summary.'));
