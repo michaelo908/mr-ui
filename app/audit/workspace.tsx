@@ -508,7 +508,7 @@ export default function AuditWorkspace() {
               Reader Discovery Audit · $5
             </button>
             {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("mini", true)}>Run Discovery test</button>}
-            {checkout && paidKind === "mini" && purchases.some((purchase) => purchase.kind === "mini" && purchase.entitlement_key === `checkout:${checkout}`) && <button className={button} disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery Audit</button>}
+            {checkout && paidKind === "mini" && <button className={button} disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery Audit</button>}
           </div>
           <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just $5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
           <details className="mt-3 text-sm text-neutral-400">
