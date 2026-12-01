@@ -25,6 +25,7 @@ export default function LoginPage() {
   const [codeSent, setCodeSent] = useState(false);
   const [token, setToken] = useState("");
   const [isJumpInSignIn, setIsJumpInSignIn] = useState(false);
+  const [isAuditSignIn, setIsAuditSignIn] = useState(false);
   // Enable only for the verified staging and production Auth projects.
   const otpEnabled = [
     "https://gglalhqmdnbdygcxasyd.supabase.co",
@@ -60,7 +61,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     let mounted = true;
-    setIsJumpInSignIn(getValidatedNextTarget() === GRAVITAS_RESUME_TARGET);
+    const target = getValidatedNextTarget();
+    setIsJumpInSignIn(target === GRAVITAS_RESUME_TARGET);
+    setIsAuditSignIn(/^\/audit(?:[/?#]|$)/.test(target));
 
     async function hydrateFromHash() {
       const hash = window.location.hash.startsWith("#")
@@ -173,11 +176,11 @@ export default function LoginPage() {
     <main className="gravitas-shell flex min-h-screen items-center justify-center px-4 py-10 text-neutral-100">
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-9 flex justify-center">
-          <div
+          {isAuditSignIn ? <div className="text-center"><div className="font-serif text-5xl font-bold tracking-tight text-[#dbfb71] sm:text-6xl">Reader Side</div><p className="mt-2 text-xs uppercase tracking-[.25em] text-neutral-400">Powered by Multirrupt</p></div> : <div
             role="img"
             aria-label="Multirrupt Narrative Intelligence"
             className="gravitas-blue-logo gravitas-login-logo"
-          />
+          />}
         </div>
 
         <form
@@ -185,18 +188,15 @@ export default function LoginPage() {
           className="gravitas-header flex w-full flex-col gap-4 rounded-2xl p-6 sm:p-7"
         >
           <div className="text-center">
-            <h1 className="text-xl font-semibold">Sign in to Multirrupt</h1>
+            <h1 className="text-xl font-semibold">{isAuditSignIn ? "Sign in to Reader Side" : "Sign in to Multirrupt"}</h1>
+
+            {isAuditSignIn ? <p className="mt-2 text-sm text-neutral-400">Sign in or create your free account to save your audits. You’ll return to Reader Side to continue.</p> : <>
+              <p className="mt-2 text-sm text-neutral-400">Narrative analysis and rewrite engine</p>
+              <p className="mt-2 text-sm text-neutral-400">See how your message will land before you send it.</p>
+            </>}
 
             <p className="mt-2 text-sm text-neutral-400">
-              Narrative analysis and rewrite engine
-            </p>
-
-            <p className="mt-2 text-sm text-neutral-400">
-              See how your message will land before you send it.
-            </p>
-
-            <p className="mt-2 text-sm text-neutral-400">
-              Enter the email address you use for Multirrupt.
+              {isAuditSignIn ? "Enter your email address." : "Enter the email address you use for Multirrupt."}
             </p>
 
             <p className="mt-2 text-sm text-neutral-500">
@@ -237,7 +237,7 @@ export default function LoginPage() {
             type="submit"
             disabled={sending}
             className={`rounded-xl border border-sky-300/30 p-3 font-semibold text-[#07111d] shadow-[0_10px_30px_rgba(46,139,236,0.18)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70 ${
-              sending ? "animate-pulse bg-sky-200" : "bg-[#58a6ff]"
+              isAuditSignIn ? "bg-[#dbfb71]" : sending ? "animate-pulse bg-sky-200" : "bg-[#58a6ff]"
             }`}
           >
             {sending ? (codeSent ? "Verifying..." : "Sending...") : (codeSent ? "Verify code" : otpEnabled ? "Send sign-in code" : "Send login link")}
@@ -257,12 +257,12 @@ export default function LoginPage() {
 
           {message && <p className="text-sm text-neutral-400">{message}</p>}
         </form>
-        <p className="mt-6 text-center text-sm text-neutral-400">
+        {!isAuditSignIn && <p className="mt-6 text-center text-sm text-neutral-400">
           New to Multirrupt? — just{" "}
           <Link href="/" className="text-sky-300 underline underline-offset-4 hover:text-sky-200">
             Jump In here
           </Link>
-        </p>
+        </p>}
       </div>
     </main>
   );
