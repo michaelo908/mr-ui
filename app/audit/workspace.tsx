@@ -221,6 +221,8 @@ export default function AuditWorkspace() {
   const [showComprehensive, setShowComprehensive] = useState(false);
   const [returningToDiscovery, setReturningToDiscovery] = useState(false);
   const discoveryPurchaseRef = useRef<HTMLDivElement>(null);
+  const comprehensiveRef = useRef<HTMLDivElement>(null);
+  const [returningToComprehensive, setReturningToComprehensive] = useState(false);
   const [includeReadiness, setIncludeReadiness] = useState(false);
   const [readerUpdates, setReaderUpdates] = useState(false);
   const running = useRef(false);
@@ -237,7 +239,7 @@ export default function AuditWorkspace() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setCheckout(q.get("checkout"));
-    if (q.get("checkout") && q.get("kind") === "comprehensive") setShowComprehensive(true);
+    if ((q.get("checkout") && q.get("kind") === "comprehensive") || q.get("offer") === "comprehensive") setShowComprehensive(true);
     setPaidKind(q.get("kind") === "mini" ? "mini" : q.get("kind") === "readiness" ? "readiness" : "comprehensive");
     setParentId(q.get("parent"));
     try {
@@ -265,6 +267,16 @@ export default function AuditWorkspace() {
         if (data.signedIn && !q.get("checkout") && !q.get("report") && sessionStorage.getItem("mr-audit-signin-discovery") === "true") {
           setReturningToDiscovery(true);
           requestAnimationFrame(() => discoveryPurchaseRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+        }
+        if (!q.get("checkout") && !q.get("report") && sessionStorage.getItem("mr-audit-signin-comprehensive") === "true") {
+          setShowComprehensive(true);
+          if (data.signedIn) {
+            setReturningToComprehensive(true);
+            requestAnimationFrame(() => comprehensiveRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+          }
+        }
+        if (q.get("checkout") && q.get("kind") === "comprehensive") {
+          requestAnimationFrame(() => comprehensiveRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
         }
         const requestedReport = q.get("report");
         if (!requestedReport || !data.signedIn) return;
@@ -386,6 +398,10 @@ export default function AuditWorkspace() {
       if (kind === "mini") {
         sessionStorage.removeItem("mr-audit-signin-discovery");
         setReturningToDiscovery(false);
+      }
+      if (kind === "comprehensive") {
+        sessionStorage.removeItem("mr-audit-signin-comprehensive");
+        setReturningToComprehensive(false);
       }
       window.location.assign(data.url);
     } catch (e) {
@@ -541,7 +557,7 @@ export default function AuditWorkspace() {
             <summary className="cursor-pointer">What’s included and how the credit works</summary>
             <p className="mt-2">Your Discovery Audit includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One $5 credit can be applied to a comprehensive audit, even for a different site; credits do not stack. When the homepage matches, your saved evidence and findings carry forward.</p>
           </details>
-          <div className="mt-6 border-t border-neutral-800 pt-5">
+          <div ref={comprehensiveRef} className="mt-6 scroll-mt-6 border-t border-neutral-800 pt-5">
             <p className="max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">See how your pages work together — and discover what will make the whole journey clearer and more compelling.</p>
             <button type="button" className="mt-4 rounded-lg border border-neutral-500 px-4 py-2" aria-expanded={showComprehensive} onClick={() => setShowComprehensive((open) => !open)}>{showComprehensive ? "Hide Comprehensive page selection" : "Reader Side Comprehensive Audit · $59"}</button>
             {showComprehensive && <div>
@@ -614,6 +630,7 @@ export default function AuditWorkspace() {
               </button>
             )}
               </div>
+            {signedIn && !progressKind && ((checkout && paidKind === "comprehensive") || (returningToComprehensive && !checkout)) && <div role="status" className="mb-3 flex items-center gap-3 text-[#dbfb71]"><span aria-hidden="true" className="inline-block text-4xl leading-none motion-safe:animate-bounce">↓</span><p className="text-lg font-bold">{checkout ? "Your Comprehensive Audit is ready. Check your pages, then start your audit below." : "You’re signed in. Check your pages, then click below to purchase your Comprehensive Audit."}</p></div>}
             <div className="flex flex-wrap gap-3">
               {accountLoading ? (
                 <p className="text-sm text-neutral-400" role="status">Checking your account and saved audits…</p>
@@ -630,9 +647,14 @@ export default function AuditWorkspace() {
                   {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("comprehensive", true)}>Run Comprehensive test</button>}
                 </>
               ) : (
-                <a className={button} href="/login?next=%2Faudit">
-                  Reader Side Comprehensive Audit · $59
-                </a>
+                <button className={button} disabled={busy} onClick={() => {
+                  try {
+                    sessionStorage.setItem("mr-audit-urls", JSON.stringify(urls));
+                    sessionStorage.setItem("mr-audit-contexts", JSON.stringify(contexts));
+                    sessionStorage.setItem("mr-audit-signin-comprehensive", "true");
+                  } catch {}
+                  window.location.assign("/login?next=%2Faudit");
+                }}>Reader Side Comprehensive Audit · $59</button>
               )}
               {checkout && paidKind !== "mini" && (
                 <button
@@ -764,6 +786,7 @@ export default function AuditWorkspace() {
                 </div>
               </details>
             ))}
+            {job.status === "completed" && job.kind === "mini" && <aside className="rounded-xl border border-[#dbfb71]/40 bg-[#dbfb71]/5 p-5"><h3 className="font-semibold text-[#dbfb71]">Ready to look beyond the homepage?</h3><p className="my-3 text-sm text-neutral-300">Choose up to four more pages and discover how they work together. Your eligible $5 Discovery credit is applied at checkout.</p><button className={button} onClick={() => { setUrls([job.urls[0]]); setContexts([job.page_contexts?.[0] || ""]); setShowComprehensive(true); requestAnimationFrame(() => comprehensiveRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>Explore the Comprehensive Audit</button></aside>}
             {job.status === "completed" && job.kind !== "readiness" && (
               <aside className="rounded-xl border border-neutral-700 p-5">
                 <h3 className="font-semibold">Reader Side AI Answer Readiness · included</h3>
