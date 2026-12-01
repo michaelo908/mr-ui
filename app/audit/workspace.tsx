@@ -213,6 +213,7 @@ export default function AuditWorkspace() {
   const [reportAccessError, setReportAccessError] = useState(false);
   const [ownerTestAccess, setOwnerTestAccess] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progressKind, setProgressKind] = useState<AuditKind | null>(null);
   const [error, setError] = useState("");
   const [checkout, setCheckout] = useState<string | null>(null);
   const [paidKind, setPaidKind] = useState<AuditKind>("comprehensive");
@@ -278,6 +279,7 @@ export default function AuditWorkspace() {
   async function run(initial: AuditJob) {
     if (running.current) return;
     running.current = true;
+    setProgressKind(initial.kind);
     setBusy(true);
     setError("");
     let current = initial;
@@ -300,12 +302,14 @@ export default function AuditWorkspace() {
       );
     } finally {
       running.current = false;
+      setProgressKind(null);
       setBusy(false);
     }
   }
   async function startIncludedReadiness(id: string) {
     if (startingReadiness.current || running.current) return;
     startingReadiness.current = true;
+    setProgressKind("readiness");
     setBusy(true);
     setError("");
     try {
@@ -316,12 +320,14 @@ export default function AuditWorkspace() {
       setError(e instanceof Error ? e.message : "Could not start the included assessment.");
     } finally {
       startingReadiness.current = false;
+      setProgressKind(null);
       setBusy(false);
     }
   }
   async function start(kind: AuditKind, ownerTest = false) {
     if (starting.current || running.current) return;
     starting.current = true;
+    setProgressKind(kind);
     setError("");
     setBusy(true);
     try {
@@ -350,6 +356,7 @@ export default function AuditWorkspace() {
       setError(e instanceof Error ? e.message : "Could not start audit.");
     } finally {
       starting.current = false;
+      setProgressKind(null);
       setBusy(false);
     }
   }
@@ -482,7 +489,11 @@ export default function AuditWorkspace() {
             <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => setReaderUpdates(e.target.checked)} />
             <span>When I purchase an audit, send me occasional Reader Side ideas, examples and updates by email. Optional; unsubscribe anytime.</span>
           </label>
-          {checkout && paidKind === "mini" && <p role="status" className="mb-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 p-4 font-semibold text-[#dbfb71]">Your Discovery Audit is ready. Check your homepage above, then select Start purchased Discovery Audit.</p>}
+          {checkout && paidKind === "mini" && !progressKind && <p role="status" className="mb-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 p-4 font-semibold text-[#dbfb71]">Your Discovery Audit is ready. Check your homepage above, then select Start purchased Discovery Audit.</p>}
+          {progressKind && <div role="status" aria-live="polite" className="mb-5 flex items-start gap-3 rounded-lg border border-sky-700 bg-sky-950/30 p-4 text-sky-100">
+            <span aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-sky-300 border-t-transparent" />
+            <div><p className="font-semibold">{progressKind === "readiness" ? "Preparing your AI Answer Readiness review…" : "Your Reader Side audit is underway…"}</p><p className="mt-1 text-sm text-sky-100/80">{progressKind === "mini" ? "We’re examining your homepage." : progressKind === "comprehensive" ? "We’re examining your selected pages and how they work together." : "We’re reviewing the pages from your completed audit."} This may take a few minutes. Your report will appear below and be saved to your account.</p></div>
+          </div>}
           <p className="mb-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
             See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
           </p>
@@ -662,7 +673,7 @@ export default function AuditWorkspace() {
                     : "Reader Side Comprehensive Audit"}
               </h2>
               <span role="status" className="text-sm text-neutral-400">
-                {busy ? `Processing · ${job.step} steps saved` : job.status}
+                {progressKind ? "Working on your review…" : job.status}
               </span>
             </div>
             <p className="break-all text-xl font-bold text-[#eeeae0]">{job.urls[0]}</p>
@@ -736,6 +747,7 @@ export default function AuditWorkspace() {
                   consistency using these saved pages. No ranking or inclusion
                   guarantees.
                 </p>
+                {progressKind === "readiness" && <p role="status" className="mb-3 text-sm text-sky-200">Preparing your AI Answer Readiness review. This may take a few minutes.</p>}
                 {audits.some((a) => a.kind === "readiness" && a.parent_id === job.id && a.status === "completed") ? <button className={button} onClick={() => { const saved = audits.find((a) => a.kind === "readiness" && a.parent_id === job.id && a.status === "completed"); if (saved) setJob(saved); }}>Open saved readiness assessment</button> : <button
                   className={button}
                   disabled={busy}
