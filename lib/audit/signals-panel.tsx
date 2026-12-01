@@ -3,7 +3,7 @@ import {
   paginateDashboardSignals,
   type DashboardSignal,
 } from "@/lib/signals/dashboard";
-import { auditMetrics, type AuditUsage } from "./metrics";
+import { auditMetrics, ownerAuditPayments, type AuditUsage } from "./metrics";
 import { budgetSnapshot } from "./budget";
 export async function AuditSignalsPanel({
   since,
@@ -56,6 +56,18 @@ export async function AuditSignalsPanel({
     if (error) throw error;
     return (data || []) as unknown as AuditUsage[];
   }).catch(() => null);
+  // This live database only accepts verified live Stripe audit payments. Query
+  // owner-labelled payment events separately, even when test activity is hidden.
+  const ownerEvents = staging ? null : await paginateDashboardSignals<DashboardSignal>(async (from, to) => {
+    const { data, error } = await admin.from("gravitas_signals")
+      .select("id,occurred_at,signal_name,visitor_id,session_id,surface,verified,is_test,properties,first_touch,last_touch")
+      .eq("signal_name", "audit.purchased").eq("verified", true).eq("is_test", true)
+      .gte("occurred_at", since).lte("occurred_at", until)
+      .order("occurred_at").order("id").range(from, to);
+    if (error) throw error;
+    return (data || []) as DashboardSignal[];
+  }).catch(() => null);
+  const ownerPayments = ownerEvents === null ? null : ownerAuditPayments(ownerEvents);
   const snapshot = auditMetrics(events, usage ?? []);
   return (
     <section className="mt-8 rounded-2xl border border-neutral-800 p-5">
@@ -79,6 +91,10 @@ export async function AuditSignalsPanel({
       ) : (
         <p className="mt-3 text-sm text-neutral-400">No report emails have exhausted automatic retries.</p>
       )}
+      {!staging && <div className="mt-4 rounded-lg border border-neutral-700 p-4">
+        <p className="font-semibold">Owner audit payments · {ownerPayments ? `${ownerPayments.count} · $${ownerPayments.grossUsd.toFixed(2)} gross` : "unavailable"}</p>
+        <p className="mt-1 text-xs text-neutral-400">Verified live payment events made with the owner account, shown separately from customer activity. Gross amounts do not account for refunds, fees or taxes; check Stripe for reconciliation.</p>
+      </div>}
       {!staging && !includeTest && <p className="mt-2 text-xs text-neutral-500">Processing costs include owner test audits.</p>}
       {usage === null ? (
         <p className="mt-3 text-amber-200">
