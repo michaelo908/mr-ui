@@ -275,7 +275,7 @@ export default function AuditWorkspace() {
             requestAnimationFrame(() => comprehensiveRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
           }
         }
-        if ((q.get("checkout") && q.get("kind") === "comprehensive") || q.get("offer") === "comprehensive") {
+        if (q.get("checkout") && q.get("kind") === "comprehensive") {
           requestAnimationFrame(() => comprehensiveRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
         }
         const requestedReport = q.get("report");
