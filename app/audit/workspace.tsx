@@ -217,6 +217,7 @@ export default function AuditWorkspace() {
   const [checkout, setCheckout] = useState<string | null>(null);
   const [paidKind, setPaidKind] = useState<AuditKind>("comprehensive");
   const [parentId, setParentId] = useState<string | null>(null);
+  const [showComprehensive, setShowComprehensive] = useState(false);
   const [includeReadiness, setIncludeReadiness] = useState(false);
   const [readerUpdates, setReaderUpdates] = useState(false);
   const running = useRef(false);
@@ -233,6 +234,7 @@ export default function AuditWorkspace() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setCheckout(q.get("checkout"));
+    if (q.get("checkout") && q.get("kind") === "comprehensive") setShowComprehensive(true);
     setPaidKind(q.get("kind") === "mini" ? "mini" : q.get("kind") === "readiness" ? "readiness" : "comprehensive");
     setParentId(q.get("parent"));
     try {
@@ -335,6 +337,13 @@ export default function AuditWorkspace() {
       });
       setJob(data.audit);
       const completed = await run(data.audit);
+      if (completed?.status === "completed" && !ownerTest && checkout && kind === paidKind) {
+        setCheckout(null);
+        const location = new URL(window.location.href);
+        location.searchParams.delete("checkout");
+        location.searchParams.delete("kind");
+        window.history.replaceState(null, "", location.toString());
+      }
       if (includeReadiness && kind !== "readiness" && completed?.status === "completed")
         await startIncludedReadiness(completed.id);
     } catch (e) {
@@ -420,10 +429,10 @@ export default function AuditWorkspace() {
           <h2 className="font-serif text-3xl">Your selected pages</h2>
           {availableDiscoveries > 0 && <p role="status" className="mt-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 px-4 py-3 font-semibold text-[#dbfb71]">{availableDiscoveries} × Discovery Audit{availableDiscoveries === 1 ? "" : "s"} available</p>}
           <p className="mt-2 text-sm text-neutral-400">
-            Start with your main page, then click “Find pages on this site”.
+            Enter the homepage you’d like us to examine.
           </p>
           <div className="my-5 space-y-3">
-            {urls.map((u, i) => (
+            {urls.map((u, i) => i === 0 ? (
               <div key={i} className="block text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor={`audit-url-${i}`}>{i === 0 ? "Homepage" : `Page ${i + 1}`}</label>
@@ -463,7 +472,85 @@ export default function AuditWorkspace() {
                   />
                 </details>
               </div>
-            ))}
+            ) : null)}
+          </div>
+          <label className="mb-6 flex cursor-pointer items-start gap-3 border border-[#59604e] p-4 text-sm text-[#f2eee5]">
+            <input type="checkbox" className="mt-1 accent-[#dbfb71]" checked={includeReadiness} disabled={busy} onChange={(e) => { setIncludeReadiness(e.target.checked); sessionStorage.setItem("mr-audit-include-readiness", String(e.target.checked)); }} />
+            <span><strong>Include Reader Side AI Answer Readiness at no extra cost</strong><span className="mt-1 block text-neutral-400">We’ll assess the same pages after your audit is complete.</span></span>
+          </label>
+          <label className="mb-6 flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => setReaderUpdates(e.target.checked)} />
+            <span>When I purchase an audit, send me occasional Reader Side ideas, examples and updates by email. Optional; unsubscribe anytime.</span>
+          </label>
+          {checkout && paidKind === "mini" && <p role="status" className="mb-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 p-4 font-semibold text-[#dbfb71]">Your Discovery Audit is ready. Check your homepage above, then select Start purchased Discovery Audit.</p>}
+          <p className="mb-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
+            See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {!(checkout && paidKind === "mini") && (
+            <button
+              className={button}
+              disabled={busy || accountLoading || !/^(?:https?:\/\/)?[^/:\s]+(?=[:/?#]|$)/i.test(urls[0]) || /^https?:\/\/$/i.test(urls[0].trim())}
+              onClick={() => signedIn ? void purchase("mini") : window.location.assign("/login?next=%2Faudit")}
+            >
+              Reader Discovery Audit · $5
+            </button>
+            )}
+            {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("mini", true)}>Run Discovery test</button>}
+            {checkout && paidKind === "mini" && <button className="rounded-full bg-sky-300 px-6 py-3 font-bold text-slate-950 hover:bg-sky-200 disabled:opacity-40" disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery Audit</button>}
+          </div>
+          <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just $5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
+          <details className="mt-3 text-sm text-neutral-400">
+            <summary className="cursor-pointer">What’s included and how the credit works</summary>
+            <p className="mt-2">Your Discovery Audit includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One $5 credit can be applied to a comprehensive audit, even for a different site; credits do not stack. When the homepage matches, your saved evidence and findings carry forward.</p>
+          </details>
+          <div className="mt-6 border-t border-neutral-800 pt-5">
+            <p className="max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">See how your pages work together — and discover what will make the whole journey clearer and more compelling.</p>
+            <button type="button" className="mt-4 rounded-lg border border-neutral-500 px-4 py-2" aria-expanded={showComprehensive} onClick={() => setShowComprehensive((open) => !open)}>{showComprehensive ? "Hide Comprehensive page selection" : "Reader Side Comprehensive Audit · $59"}</button>
+            {showComprehensive && <div>
+              <p className="mt-4 text-sm text-neutral-300">Your homepage above is included. Choose up to four more pages, or continue with just the homepage.</p>
+          <div className="my-5 space-y-3">
+            {urls.map((u, i) => i > 0 ? (
+              <div key={i} className="block text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor={`audit-url-${i}`}>{i === 0 ? "Homepage" : `Page ${i + 1}`}</label>
+                  {i > 0 && <button type="button" disabled={busy} aria-label={`Remove page ${i + 1}`} title={`Remove page ${i + 1}`} onClick={() => { setUrls(v => v.filter((_, n) => n !== i)); setContexts(v => v.filter((_, n) => n !== i)); }} className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-600 text-xl leading-none text-neutral-300 transition hover:border-[#dbfb71] hover:text-[#dbfb71] disabled:opacity-40">×</button>}
+                </div>
+                <input
+                  id={`audit-url-${i}`}
+                  value={u}
+                  onChange={(e) => {
+                    if (i === 0) { discoveryGeneration.current++; setSuggestions([]); setDiscoveryMessage(""); setDiscovering(false); }
+                    setUrls((v) =>
+                      v.map((x, n) => (n === i ? e.target.value.replace(/^https:\/\/(?=https?:\/\/)/i, "") : x)),
+                    );
+                  }}
+                  type="url"
+                  placeholder="https://example.com"
+                  disabled={busy}
+                  className="mt-1 block w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
+                />
+                <details className="mt-3 text-neutral-400">
+                  <summary className="cursor-pointer">Add reader context <span className="text-neutral-500">(optional)</span>{contexts[i] ? " · added" : ""}</summary>
+                  <label htmlFor={`audit-context-${i}`} className="mt-3 block">
+                    What should this page help its reader understand, feel, or do?
+                  </label>
+                  <textarea
+                    id={`audit-context-${i}`}
+                    value={contexts[i] || ""}
+                    onChange={(e) =>
+                      setContexts((v) =>
+                        v.map((x, n) => (n === i ? e.target.value : x)),
+                      )
+                    }
+                    maxLength={1200}
+                    disabled={busy}
+                    placeholder="For example: reassure an existing customer, introduce a high-consideration offer, or invite a warm reader to apply."
+                    className="mt-1 block min-h-24 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
+                  />
+                </details>
+              </div>
+            ) : null)}
           </div>
           <div className="mb-6 border-t border-[#59604e] pt-5">
             <button type="button" disabled={busy || discovering || !urls[0] || /^https?:\/\/$/i.test(urls[0].trim())} onClick={() => void findPages()} className="rounded-lg border border-neutral-600 px-4 py-2 disabled:opacity-40">
@@ -476,18 +563,7 @@ export default function AuditWorkspace() {
               return <li key={page.url}><button type="button" disabled={busy || selected || (urls.length >= 5 && !urls.slice(1).some(u => !u.trim() || /^https?:\/\/$/i.test(u.trim())))} onClick={() => { setUrls(v => { const blank = v.findIndex((u, n) => n > 0 && (!u.trim() || /^https?:\/\/$/i.test(u.trim()))); if (blank >= 0) return v.map((u, n) => n === blank ? page.url : u); return [...v, page.url]; }); setContexts(v => { const blank = urls.findIndex((u, n) => n > 0 && (!u.trim() || /^https?:\/\/$/i.test(u.trim()))); return blank >= 0 ? v.map((c, n) => n === blank ? '' : c) : [...v, '']; }); }} className="w-full rounded border border-neutral-700 p-3 text-left text-sm hover:border-[#dbfb71] disabled:opacity-50"><span className="font-semibold">{selected ? 'Added · ' : '+ '}{page.label}</span><span className="block break-all text-neutral-400">{page.url}</span></button></li>;
             })}</ul>}
           </div>
-          <label className="mb-6 flex cursor-pointer items-start gap-3 border border-[#59604e] p-4 text-sm text-[#f2eee5]">
-            <input type="checkbox" className="mt-1 accent-[#dbfb71]" checked={includeReadiness} disabled={busy} onChange={(e) => { setIncludeReadiness(e.target.checked); sessionStorage.setItem("mr-audit-include-readiness", String(e.target.checked)); }} />
-            <span><strong>Include Reader Side AI Answer Readiness at no extra cost</strong><span className="mt-1 block text-neutral-400">We’ll assess the same pages after your audit is complete.</span></span>
-          </label>
-          <label className="mb-6 flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
-            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => setReaderUpdates(e.target.checked)} />
-            <span>When I purchase an audit, send me occasional Reader Side ideas, examples and updates by email. Optional; unsubscribe anytime.</span>
-          </label>
-          <p className="mb-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
-            See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
-          </p>
-          <div className="flex flex-wrap gap-3">
+              <div className="mb-4 flex flex-wrap gap-3">
             {urls.length < 5 && (
               <button
                 disabled={busy}
@@ -500,41 +576,20 @@ export default function AuditWorkspace() {
                 Add a page
               </button>
             )}
-            <button
-              className={button}
-              disabled={busy || accountLoading || !/^(?:https?:\/\/)?[^/:\s]+(?=[:/?#]|$)/i.test(urls[0]) || /^https?:\/\/$/i.test(urls[0].trim())}
-              onClick={() => signedIn ? void purchase("mini") : window.location.assign("/login?next=%2Faudit")}
-            >
-              Reader Discovery Audit · $5
-            </button>
-            {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("mini", true)}>Run Discovery test</button>}
-            {checkout && paidKind === "mini" && purchases.some((purchase) => purchase.kind === "mini" && purchase.entitlement_key === `checkout:${checkout}`) && <button className={button} disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery Audit</button>}
-          </div>
-          <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just $5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
-          <details className="mt-3 text-sm text-neutral-400">
-            <summary className="cursor-pointer">What’s included and how the credit works</summary>
-            <p className="mt-2">Your Discovery Audit includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One $5 credit can be applied to a comprehensive audit, even for a different site; credits do not stack. When the homepage matches, your saved evidence and findings carry forward.</p>
-          </details>
-          <div className="mt-6 border-t border-neutral-800 pt-5">
+              </div>
             <div className="flex flex-wrap gap-3">
               {accountLoading ? (
                 <p className="text-sm text-neutral-400" role="status">Checking your account and saved audits…</p>
               ) : signedIn ? (
                 <>
-                  <button
-                    className={button}
-                    disabled={busy}
-                    onClick={() => void purchase("comprehensive")}
-                  >
-                    Reader Side Comprehensive Audit · $59
-                  </button>
-                  <button
-                    className="rounded-lg border border-neutral-600 px-4 py-2"
-                    disabled={busy}
-                    onClick={() => void start("comprehensive")}
-                  >
-                    Use subscription allowance
-                  </button>
+                  {!(checkout && paidKind === "comprehensive") && <>
+                    <button className={button} disabled={busy} onClick={() => void purchase("comprehensive")}>
+                      Purchase Comprehensive Audit · $59
+                    </button>
+                    <button className="rounded-lg border border-neutral-600 px-4 py-2" disabled={busy} onClick={() => void start("comprehensive")}>
+                      Use subscription allowance
+                    </button>
+                  </>}
                   {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("comprehensive", true)}>Run Comprehensive test</button>}
                 </>
               ) : (
@@ -544,7 +599,7 @@ export default function AuditWorkspace() {
               )}
               {checkout && paidKind !== "mini" && (
                 <button
-                  className={button}
+                  className="rounded-full bg-sky-300 px-6 py-3 font-bold text-slate-950 hover:bg-sky-200 disabled:opacity-40"
                   disabled={busy || accountLoading || !signedIn}
                   onClick={() => void start(paidKind)}
                 >
@@ -555,22 +610,20 @@ export default function AuditWorkspace() {
                 </button>
               )}
             </div>
-            <p className="mt-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
-              See how your pages work together — and discover what will make the whole journey clearer and more compelling.
-            </p>
             <p className="mt-2 text-sm text-neutral-300">Up to five pages. A clear plan for what to improve first.</p>
             <details className="mt-3 text-sm text-neutral-400">
               <summary className="cursor-pointer">Audit and subscription details</summary>
               <p className="mt-2">Includes individual page assessments, cross-page synthesis and prioritised remedies. One unused $5 Discovery Audit credit reduces the price to $54, even for a different site. A completed Discovery Audit’s homepage evidence and findings carry forward when the homepage matches. Subscribers receive one comprehensive audit per billing period, with no rollover. Failed runs do not consume the allowance.</p>
             </details>
+            </div>}
           </div>
         </section>
-        {purchases.length > 0 && (
+        {purchases.some((p) => p.entitlement_key !== `checkout:${checkout}`) && (
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">
               Purchased assessments ready to use
             </h2>
-            {purchases.map((p) => (
+            {purchases.filter((p) => p.entitlement_key !== `checkout:${checkout}`).map((p) => (
               <button
                 key={p.entitlement_key}
                 className="mr-3 rounded-lg border border-sky-700 px-4 py-2"
@@ -578,6 +631,7 @@ export default function AuditWorkspace() {
                 onClick={() => {
                   setCheckout(p.entitlement_key.slice(9));
                   setPaidKind(p.kind);
+                  if (p.kind === "comprehensive") setShowComprehensive(true);
                   setParentId(p.parent_id);
                   setError(
                     "Purchase selected. Check your URLs, then select Start purchased audit above.",
