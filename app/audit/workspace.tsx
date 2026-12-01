@@ -240,6 +240,7 @@ export default function AuditWorkspace() {
     setParentId(q.get("parent"));
     try {
       setIncludeReadiness(sessionStorage.getItem("mr-audit-include-readiness") === "true");
+      setReaderUpdates(sessionStorage.getItem("mr-audit-reader-updates") === "true");
       const saved = sessionStorage.getItem("mr-audit-urls");
       const savedUrls = saved ? JSON.parse(saved) : ["https://"];
       const savedContexts = sessionStorage.getItem("mr-audit-contexts");
@@ -486,7 +487,7 @@ export default function AuditWorkspace() {
             <span><strong>Include Reader Side AI Answer Readiness at no extra cost</strong><span className="mt-1 block text-neutral-400">We’ll assess the same pages after your audit is complete.</span></span>
           </label>
           <label className="mb-6 flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
-            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => setReaderUpdates(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => { setReaderUpdates(e.target.checked); sessionStorage.setItem("mr-audit-reader-updates", String(e.target.checked)); }} />
             <span>When I purchase an audit, send me occasional Reader Side ideas, examples and updates by email. Optional; unsubscribe anytime.</span>
           </label>
           {checkout && paidKind === "mini" && !progressKind && <p role="status" className="mb-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 p-4 font-semibold text-[#dbfb71]">Your Discovery Audit is ready. Check your homepage above, then select Start purchased Discovery Audit.</p>}
@@ -497,12 +498,20 @@ export default function AuditWorkspace() {
           <p className="mb-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
             See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
           </p>
+          {!accountLoading && !signedIn && <p className="mb-3 text-sm text-neutral-300">You’ll be asked to sign in or create a free account first, so your audit can be saved. Then return here to continue to payment.</p>}
           <div className="flex flex-wrap gap-3">
             {!(checkout && paidKind === "mini") && (
             <button
               className={button}
               disabled={busy || accountLoading || !/^(?:https?:\/\/)?[^/:\s]+(?=[:/?#]|$)/i.test(urls[0]) || /^https?:\/\/$/i.test(urls[0].trim())}
-              onClick={() => signedIn ? void purchase("mini") : window.location.assign("/login?next=%2Faudit")}
+              onClick={() => {
+                if (signedIn) { void purchase("mini"); return; }
+                try {
+                  sessionStorage.setItem("mr-audit-urls", JSON.stringify(urls));
+                  sessionStorage.setItem("mr-audit-contexts", JSON.stringify(contexts));
+                } catch {}
+                window.location.assign("/login?next=%2Faudit");
+              }}
             >
               Reader Discovery Audit · $5
             </button>
