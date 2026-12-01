@@ -219,6 +219,8 @@ export default function AuditWorkspace() {
   const [paidKind, setPaidKind] = useState<AuditKind>("comprehensive");
   const [parentId, setParentId] = useState<string | null>(null);
   const [showComprehensive, setShowComprehensive] = useState(false);
+  const [returningToDiscovery, setReturningToDiscovery] = useState(false);
+  const discoveryPurchaseRef = useRef<HTMLDivElement>(null);
   const [includeReadiness, setIncludeReadiness] = useState(false);
   const [readerUpdates, setReaderUpdates] = useState(false);
   const running = useRef(false);
@@ -260,6 +262,10 @@ export default function AuditWorkspace() {
       .catch(() => {})
       .then(refresh)
       .then(async (data) => {
+        if (data.signedIn && !q.get("checkout") && !q.get("report") && sessionStorage.getItem("mr-audit-signin-discovery") === "true") {
+          setReturningToDiscovery(true);
+          requestAnimationFrame(() => discoveryPurchaseRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+        }
         const requestedReport = q.get("report");
         if (!requestedReport || !data.signedIn) return;
         if (!/^[\da-f-]{36}$/i.test(requestedReport)) throw new Error("Audit unavailable.");
@@ -377,6 +383,10 @@ export default function AuditWorkspace() {
         requestId: crypto.randomUUID(),
         readerUpdates,
       });
+      if (kind === "mini") {
+        sessionStorage.removeItem("mr-audit-signin-discovery");
+        setReturningToDiscovery(false);
+      }
       window.location.assign(data.url);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Checkout unavailable.");
@@ -499,6 +509,11 @@ export default function AuditWorkspace() {
             See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
           </p>
           {!accountLoading && !signedIn && <p className="mb-3 text-sm text-neutral-300">You’ll be asked to sign in or create a free account first, so your audit can be saved. Then return here to continue to payment.</p>}
+          <div ref={discoveryPurchaseRef} className="scroll-mt-6">
+          {returningToDiscovery && signedIn && !checkout && <div role="status" className="mb-3 flex items-center gap-3 text-[#dbfb71]">
+            <span aria-hidden="true" className="inline-block text-4xl leading-none motion-safe:animate-bounce">↓</span>
+            <p className="text-lg font-bold">You’re signed in. Click below to purchase your Discovery Audit.</p>
+          </div>}
           <div className="flex flex-wrap gap-3">
             {!(checkout && paidKind === "mini") && (
             <button
@@ -509,6 +524,7 @@ export default function AuditWorkspace() {
                 try {
                   sessionStorage.setItem("mr-audit-urls", JSON.stringify(urls));
                   sessionStorage.setItem("mr-audit-contexts", JSON.stringify(contexts));
+                  sessionStorage.setItem("mr-audit-signin-discovery", "true");
                 } catch {}
                 window.location.assign("/login?next=%2Faudit");
               }}
@@ -518,6 +534,7 @@ export default function AuditWorkspace() {
             )}
             {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("mini", true)}>Run Discovery test</button>}
             {checkout && paidKind === "mini" && <button className="rounded-full bg-sky-300 px-6 py-3 font-bold text-slate-950 hover:bg-sky-200 disabled:opacity-40" disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery Audit</button>}
+          </div>
           </div>
           <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just $5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
           <details className="mt-3 text-sm text-neutral-400">
