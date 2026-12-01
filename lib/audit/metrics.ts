@@ -73,3 +73,15 @@ export function auditMetrics(events: DashboardSignal[], usage: AuditUsage[]) {
     costs,
   };
 }
+
+/** Live owner payments are retained as test-labelled events to keep customer funnels clean. */
+export function ownerAuditPayments(events: DashboardSignal[]) {
+  const rows = events.filter((event) =>
+    event.signal_name === "audit.purchased" && event.verified && event.is_test &&
+    event.properties?.owner_test === true &&
+    (event.properties?.audit_kind === "mini" || event.properties?.audit_kind === "comprehensive") &&
+    typeof event.properties?.amount_total === "number" &&
+    Number.isSafeInteger(event.properties.amount_total) && event.properties.amount_total > 0
+  );
+  return { count: rows.length, grossUsd: rows.reduce((sum, event) => sum + (event.properties!.amount_total as number), 0) / 100 };
+}
