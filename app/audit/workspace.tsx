@@ -223,11 +223,9 @@ export default function AuditWorkspace() {
   const discoveryPurchaseRef = useRef<HTMLDivElement>(null);
   const comprehensiveRef = useRef<HTMLDivElement>(null);
   const [returningToComprehensive, setReturningToComprehensive] = useState(false);
-  const [includeReadiness, setIncludeReadiness] = useState(false);
   const [readerUpdates, setReaderUpdates] = useState(false);
   const running = useRef(false);
   const starting = useRef(false);
-  const startingReadiness = useRef(false);
   async function refresh() {
     const data = await api("/api/audit");
     setAudits(data.audits);
@@ -243,7 +241,6 @@ export default function AuditWorkspace() {
     setPaidKind(q.get("kind") === "mini" ? "mini" : q.get("kind") === "readiness" ? "readiness" : "comprehensive");
     setParentId(q.get("parent"));
     try {
-      setIncludeReadiness(sessionStorage.getItem("mr-audit-include-readiness") === "true");
       setReaderUpdates(sessionStorage.getItem("mr-audit-reader-updates") === "true");
       const saved = sessionStorage.getItem("mr-audit-urls");
       const savedUrls = saved ? JSON.parse(saved) : ["https://"];
@@ -325,24 +322,6 @@ export default function AuditWorkspace() {
       setBusy(false);
     }
   }
-  async function startIncludedReadiness(id: string) {
-    if (startingReadiness.current || running.current) return;
-    startingReadiness.current = true;
-    setProgressKind("readiness");
-    setBusy(true);
-    setError("");
-    try {
-      const data = await api("/api/audit", { id: crypto.randomUUID(), kind: "readiness", parentId: id });
-      setJob(data.audit);
-      await run(data.audit);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start the included assessment.");
-    } finally {
-      startingReadiness.current = false;
-      setProgressKind(null);
-      setBusy(false);
-    }
-  }
   async function start(kind: AuditKind, ownerTest = false) {
     if (starting.current || running.current) return;
     starting.current = true;
@@ -369,8 +348,6 @@ export default function AuditWorkspace() {
         location.searchParams.delete("kind");
         window.history.replaceState(null, "", location.toString());
       }
-      if (includeReadiness && kind !== "readiness" && completed?.status === "completed")
-        await startIncludedReadiness(completed.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start audit.");
     } finally {
@@ -508,10 +485,6 @@ export default function AuditWorkspace() {
               </div>
             ) : null)}
           </div>
-          <label className="mb-6 flex cursor-pointer items-start gap-3 border border-[#59604e] p-4 text-sm text-[#f2eee5]">
-            <input type="checkbox" className="mt-1 accent-[#dbfb71]" checked={includeReadiness} disabled={busy} onChange={(e) => { setIncludeReadiness(e.target.checked); sessionStorage.setItem("mr-audit-include-readiness", String(e.target.checked)); }} />
-            <span><strong>Include Reader Side AI Answer Readiness at no extra cost</strong><span className="mt-1 block text-neutral-400">We’ll assess the same pages after your audit is complete.</span></span>
-          </label>
           <label className="mb-6 flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
             <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => { setReaderUpdates(e.target.checked); sessionStorage.setItem("mr-audit-reader-updates", String(e.target.checked)); }} />
             <span>When I purchase an audit, send me occasional Reader Side ideas, examples and updates by email. Optional; unsubscribe anytime.</span>
@@ -787,25 +760,6 @@ export default function AuditWorkspace() {
               </details>
             ))}
             {job.status === "completed" && job.kind === "mini" && <aside className="rounded-xl border border-[#dbfb71]/40 bg-[#dbfb71]/5 p-5"><h3 className="font-semibold text-[#dbfb71]">Ready to look beyond the homepage?</h3><p className="my-3 text-sm text-neutral-300">Choose up to four more pages and discover how they work together. Your eligible $5 Discovery credit is applied at checkout.</p><button className={button} onClick={() => { setUrls([job.urls[0]]); setContexts([job.page_contexts?.[0] || ""]); setShowComprehensive(true); requestAnimationFrame(() => comprehensiveRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>Explore the Comprehensive Audit</button></aside>}
-            {job.status === "completed" && job.kind !== "readiness" && (
-              <aside className="rounded-xl border border-neutral-700 p-5">
-                <h3 className="font-semibold">Reader Side AI Answer Readiness · included</h3>
-                <p className="my-3 text-sm text-neutral-300">
-                  Assess accessibility, semantic clarity, answer sufficiency,
-                  contextual independence, evidential authority and semantic
-                  consistency using these saved pages. No ranking or inclusion
-                  guarantees.
-                </p>
-                {progressKind === "readiness" && <p role="status" className="mb-3 text-sm text-sky-200">Preparing your AI Answer Readiness review. This may take a few minutes.</p>}
-                {audits.some((a) => a.kind === "readiness" && a.parent_id === job.id && a.status === "completed") ? <button className={button} onClick={() => { const saved = audits.find((a) => a.kind === "readiness" && a.parent_id === job.id && a.status === "completed"); if (saved) setJob(saved); }}>Open saved readiness assessment</button> : <button
-                  className={button}
-                  disabled={busy}
-                  onClick={() => void startIncludedReadiness(job.id)}
-                >
-                  Add Reader Side AI Answer Readiness
-                </button>}
-              </aside>
-            )}
           </section>
         )}
         <section>
