@@ -442,7 +442,7 @@ export default function AuditWorkspace() {
         <section className="border border-[#59604e] bg-[#1d211a] p-6 sm:p-8">
           {reportAccessError && <p role="alert" className="mb-5 rounded-lg border border-amber-700 p-4 text-amber-200">We couldn’t open this saved audit. If you signed in with a different email, sign out and use the Multirrupt account you were signed into when you purchased it. Your payment email may be different. You do not need to pay again. If you still need help, contact support@multirrupt.ai.</p>}
           <p className="mb-3 text-xs uppercase tracking-[.25em] text-[#dbfb71]">Begin here / 01</p>
-          <h2 className="font-serif text-3xl">Your selected pages</h2>
+          <h2 className="font-serif text-3xl">Your Site</h2>
           {availableDiscoveries > 0 && <p role="status" className="mt-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 px-4 py-3 font-semibold text-[#dbfb71]">{availableDiscoveries} × Discovery Audit{availableDiscoveries === 1 ? "" : "s"} available</p>}
           <p className="mt-2 text-sm text-neutral-400">
             Enter the homepage you’d like us to examine.
@@ -468,8 +468,8 @@ export default function AuditWorkspace() {
                   disabled={busy}
                   className="mt-1 block w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                 />
-                <details className="mt-3 text-neutral-400">
-                  <summary className="cursor-pointer">Add reader context <span className="text-neutral-500">(optional)</span>{contexts[i] ? " · added" : ""}</summary>
+                <details className="mt-3 rounded-lg border border-[#7b8656] bg-[#252b1e] p-4 text-neutral-300">
+                  <summary className="cursor-pointer font-semibold text-[#dbfb71]">Additional resources <span className="font-normal text-neutral-300">— context, videos and more</span> <span className="font-normal text-neutral-400">(optional)</span>{contexts[i] ? " · added" : ""}<span className="mt-2 block text-sm font-normal text-neutral-300">Add your page’s purpose and a video description or transcript to help inform your audit.</span></summary>
                   <label htmlFor={`audit-context-${i}`} className="mt-3 block">
                     What should this page help its reader understand, feel, or do?
                   </label>
@@ -565,8 +565,8 @@ export default function AuditWorkspace() {
                   disabled={busy}
                   className="mt-1 block w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                 />
-                <details className="mt-3 text-neutral-400">
-                  <summary className="cursor-pointer">Add reader context <span className="text-neutral-500">(optional)</span>{contexts[i] ? " · added" : ""}</summary>
+                <details className="mt-3 rounded-lg border border-[#7b8656] bg-[#252b1e] p-4 text-neutral-300">
+                  <summary className="cursor-pointer font-semibold text-[#dbfb71]">Additional resources <span className="font-normal text-neutral-300">— context, videos and more</span> <span className="font-normal text-neutral-400">(optional)</span>{contexts[i] ? " · added" : ""}<span className="mt-2 block text-sm font-normal text-neutral-300">Add your page’s purpose and a video description or transcript to help inform your audit.</span></summary>
                   <label htmlFor={`audit-context-${i}`} className="mt-3 block">
                     What should this page help its reader understand, feel, or do?
                   </label>
