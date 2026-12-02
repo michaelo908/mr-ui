@@ -81,6 +81,14 @@ await db.query("select create_reader_audit($1,$2,null,'mini',$3,null,'context-mi
 assert.equal((await db.query('select page_contexts from reader_audits where id=$1',[contextual])).rows[0].page_contexts[0],'Warm, informed readers considering a high-value product.');
 await assert.rejects(()=>db.query("select create_reader_audit($1,$2,null,'mini',$3,null,'context-mini',550000,25000000,ARRAY[]::text[],null,$4)",[uuid(),user,JSON.stringify(['https://example.com/']),JSON.stringify([])]),/Invalid page context/);
 console.log('PASS: per-page reader context is persisted only when it matches the selected URL set.');
+await db.exec(await readFile(new URL('../supabase/migrations/202612020001_audit_video_context.sql',import.meta.url),'utf8'));
+await db.query("insert into reader_audit_entitlements(entitlement_key,user_id,kind) values('video-mini',$1,'mini')",[user]);
+const videoAudit=uuid();
+const videoContext='Video transcript: ' + 'x'.repeat(8000);
+await db.query("select create_reader_audit($1,$2,null,'mini',$3,null,'video-mini',550000,25000000,ARRAY[]::text[],null,$4)",[videoAudit,user,JSON.stringify(['https://example.com/']),JSON.stringify([videoContext])]);
+assert.equal((await db.query('select page_contexts from reader_audits where id=$1',[videoAudit])).rows[0].page_contexts[0],videoContext);
+await assert.rejects(()=>db.query("select create_reader_audit($1,$2,null,'mini',$3,null,'video-mini',550000,25000000,ARRAY[]::text[],null,$4)",[uuid(),user,JSON.stringify(['https://example.com/']),JSON.stringify(['x'.repeat(12001)])]),/Page context is too long/);
+console.log('PASS: bounded video context is saved with its page.');
 const freshSite=uuid();
 await db.query("select create_reader_audit($1,$2,null,'comprehensive',$3,null,'mismatched-upgrade',4000000,25000000,ARRAY[]::text[],null,$4)",[freshSite,user,JSON.stringify(['https://other.example/']),JSON.stringify([''])]);
 const freshRow=(await db.query('select step,source_audit_id,reserve_microusd from reader_audits where id=$1',[freshSite])).rows[0];
