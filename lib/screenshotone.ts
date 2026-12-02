@@ -22,6 +22,8 @@ export const SCREENSHOTONE_CAPTURE_OPTIONS = {
   block_chats: true,
   metadata_http_response_status_code: true,
   metadata_page_title: true,
+  metadata_content: true,
+  metadata_content_format: "html",
 } as const;
 
 type ScreenshotOneErrorPayload = {
@@ -200,6 +202,7 @@ export async function captureFullPagePng(
 
   return {
     bytes,
+    contentUrl: safeHeader(response, "x-screenshotone-content-url"),
     pageTitle: decodeMetadataHeader(
       safeHeader(response, "x-screenshotone-page-title")
     ),
