@@ -503,9 +503,9 @@ export default function AuditWorkspace() {
             <span aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-sky-300 border-t-transparent" />
             <div><p className="font-semibold">{progressKind === "readiness" ? "Preparing your AI Answer Readiness review…" : "Your Reader Side audit is underway…"}</p><p className="mt-1 text-sm text-sky-100/80">{progressKind === "mini" ? "We’re examining your homepage." : progressKind === "comprehensive" ? "We’re examining your selected pages and how they work together." : "We’re reviewing the pages from your completed audit."} This may take a few minutes. Your report will appear below and be saved to your account.</p></div>
           </div>}
-          <p className="mb-4 max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">
-            See your homepage through your readers’ eyes — what draws them in, what might hold them back, and what to do next.
-          </p>
+          <div className="rounded-lg border border-[#7b8656] bg-[#252b1e] p-5 sm:p-6">
+            <p className="max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">Your report shows you how readers see your site: what keeps them reading and what might hold them back.</p>
+            <p className="mb-4 mt-2 text-neutral-300">Three practical findings show you what to do next.</p>
           {!accountLoading && !signedIn && <p className="mb-3 text-sm text-neutral-300">You’ll be asked to sign in or create a free account first, so your audit can be saved. Then return here to continue to payment.</p>}
           <div ref={discoveryPurchaseRef} className="scroll-mt-6">
           {returningToDiscovery && signedIn && !checkout && <div role="status" className="mb-3 flex items-center gap-3 text-[#dbfb71]">
@@ -534,7 +534,7 @@ export default function AuditWorkspace() {
             {checkout && paidKind === "mini" && <button className="rounded-full bg-sky-300 px-6 py-3 font-bold text-slate-950 hover:bg-sky-200 disabled:opacity-40" disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery Audit</button>}
           </div>
           </div>
-          <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just $5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
+          </div>
           <p className="mt-3 max-w-2xl text-sm text-neutral-300"><strong className="text-[#eeeae0]">Try it with confidence.</strong> If your Reader Discovery Audit doesn’t work or you’re unhappy with it, just email us and we’ll refund your $5.</p>
           <details className="mt-3 text-sm text-neutral-400">
             <summary className="cursor-pointer">What’s included and how the credit works</summary>
