@@ -138,7 +138,7 @@ async function fetchRenderedContent(contentUrl: string, pageUrl: URL, status?: s
   const text = stripHtmlToReadableText(response.html);
   const title = extractHtmlTitle(response.html);
   if (!text || /bot verification|verify (?:that )?you are not a robot|checking your browser|human verification/i.test(`${title}\n${text.slice(0, 1000)}`)) throw new Error("Rendered content unavailable.");
-  return { finalUrl: pageUrl, title, text, technicalEvidence: `Rendered HTML from the same capture; this does not establish crawler access.\n${supportingHtmlEvidence(response.html, Number(status) || 0, "text/html")}` };
+  return { finalUrl: pageUrl, title, text, technicalEvidence: `Rendered HTML from the same capture; this does not establish crawler access.\n${supportingHtmlEvidence(response.html, Number(status) || 0, "text/html").replace("HTTP status: 0", "HTTP status: unavailable")}` };
 }
 
 async function sliceFullPageCapture(
