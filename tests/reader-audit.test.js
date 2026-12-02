@@ -6,7 +6,16 @@ const {
   stageBudget,
   BUDGETS,
   matchingDiscoverySource,
+  joinPageContext, splitPageContext, normalizePageContexts,
 } = require("../lib/audit/contracts.ts");
+test("video context survives storage separately from reader intent and is bounded", () => {
+  const video = "An explanation. ".repeat(450);
+  const stored = normalizePageContexts([joinPageContext("Warm readers", video)], ["https://example.com/"])[0];
+  assert.deepEqual(splitPageContext(stored), { reader: "Warm readers", video: video.trim() });
+  const noIntent = normalizePageContexts([joinPageContext("", "A transcript.")], ["https://example.com/"])[0];
+  assert.equal(splitPageContext(noIntent).video, "A transcript.");
+  assert.throws(() => normalizePageContexts([joinPageContext("", "a".repeat(10001))], ["https://example.com/"]));
+});
 test("a Discovery Audit is carried only for the same homepage and owner", () => {
   const source = { id: "mini", user_id: "owner", kind: "mini", status: "completed", result: {}, source_keys: ["saved"], urls: ["https://example.com/"] };
   assert.equal(matchingDiscoverySource(source, "owner", "https://example.com/"), "mini");

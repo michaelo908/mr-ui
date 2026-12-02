@@ -7,7 +7,7 @@ import type {
   AuditSource,
 } from "@/lib/audit/contracts";
 import { createClient } from "@/lib/supabase/client";
-import { normalizeUrls } from "@/lib/audit/contracts";
+import { normalizeUrls, normalizePageContexts, splitPageContext, joinPageContext } from "@/lib/audit/contracts";
 const button =
   "rounded-full bg-[#dbfb71] px-5 py-3 font-semibold text-[#15170e] transition hover:bg-white disabled:opacity-40";
 async function api(path: string, body?: unknown) {
@@ -330,6 +330,7 @@ export default function AuditWorkspace() {
     setBusy(true);
     try {
       const selectedUrls = kind === "mini" ? [urls[0]] : urls;
+      if (kind !== "readiness") normalizePageContexts(selectedUrls.map((_, index) => contexts[index] || ""), selectedUrls);
       const data = await api("/api/audit", {
         id: crypto.randomUUID(),
         kind,
@@ -360,7 +361,11 @@ export default function AuditWorkspace() {
     setError("");
     setBusy(true);
     try {
-      if (kind !== "readiness") normalizeUrls(kind === "mini" ? [urls[0]] : urls, kind);
+      if (kind !== "readiness") {
+        const selectedUrls = kind === "mini" ? [urls[0]] : urls;
+        normalizeUrls(selectedUrls, kind);
+        normalizePageContexts(selectedUrls.map((_, index) => contexts[index] || ""), selectedUrls);
+      }
       sessionStorage.setItem("mr-audit-urls", JSON.stringify(urls));
       sessionStorage.setItem(
         "mr-audit-contexts",
@@ -470,10 +475,10 @@ export default function AuditWorkspace() {
                   </label>
                   <textarea
                     id={`audit-context-${i}`}
-                    value={contexts[i] || ""}
+                    value={splitPageContext(contexts[i] || "").reader}
                     onChange={(e) =>
                       setContexts((v) =>
-                        v.map((x, n) => (n === i ? e.target.value : x)),
+                        v.map((x, n) => (n === i ? joinPageContext(e.target.value, splitPageContext(x).video) : x)),
                       )
                     }
                     maxLength={1200}
@@ -481,6 +486,10 @@ export default function AuditWorkspace() {
                     placeholder="For example: reassure an existing customer, introduce a high-consideration offer, or invite a warm reader to apply."
                     className="mt-1 block min-h-24 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                   />
+                  <label htmlFor={`audit-video-${i}`} className="mt-5 block font-semibold text-neutral-200">Does this page include a product video?</label>
+                  <p className="mt-2">If your video explains your offer, shows how it works or answers important questions, add a detailed description or paste a transcript here. It’s worth taking a few minutes: this helps Reader Side consider what your video communicates alongside the rest of your page.</p>
+                  <textarea id={`audit-video-${i}`} value={splitPageContext(contexts[i] || "").video} onChange={(e) => setContexts((v) => v.map((x, n) => n === i ? joinPageContext(splitPageContext(x).reader, e.target.value) : x))} disabled={busy} placeholder="Describe the video or paste its transcript (up to 10,000 characters)." className="mt-2 block min-h-32 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3" />
+                  <p className="mt-2 text-xs text-neutral-400">Reader Side uses the information you provide; it doesn’t watch the video. {splitPageContext(contexts[i] || "").video.length.toLocaleString()} / 10,000 characters per page.</p>
                 </details>
               </div>
             ) : null)}
@@ -563,10 +572,10 @@ export default function AuditWorkspace() {
                   </label>
                   <textarea
                     id={`audit-context-${i}`}
-                    value={contexts[i] || ""}
+                    value={splitPageContext(contexts[i] || "").reader}
                     onChange={(e) =>
                       setContexts((v) =>
-                        v.map((x, n) => (n === i ? e.target.value : x)),
+                        v.map((x, n) => (n === i ? joinPageContext(e.target.value, splitPageContext(x).video) : x)),
                       )
                     }
                     maxLength={1200}
@@ -574,6 +583,10 @@ export default function AuditWorkspace() {
                     placeholder="For example: reassure an existing customer, introduce a high-consideration offer, or invite a warm reader to apply."
                     className="mt-1 block min-h-24 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                   />
+                  <label htmlFor={`audit-video-${i}`} className="mt-5 block font-semibold text-neutral-200">Does this page include a product video?</label>
+                  <p className="mt-2">If your video explains your offer, shows how it works or answers important questions, add a detailed description or paste a transcript here. It’s worth taking a few minutes: this helps Reader Side consider what your video communicates alongside the rest of your page.</p>
+                  <textarea id={`audit-video-${i}`} value={splitPageContext(contexts[i] || "").video} onChange={(e) => setContexts((v) => v.map((x, n) => n === i ? joinPageContext(splitPageContext(x).reader, e.target.value) : x))} disabled={busy} placeholder="Describe the video or paste its transcript (up to 10,000 characters)." className="mt-2 block min-h-32 w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3" />
+                  <p className="mt-2 text-xs text-neutral-400">Reader Side uses the information you provide; it doesn’t watch the video. {splitPageContext(contexts[i] || "").video.length.toLocaleString()} / 10,000 characters per page.</p>
                 </details>
               </div>
             ) : null)}

@@ -123,13 +123,24 @@ export function normalizeUrls(values: unknown, kind: AuditKind): string[] {
   // The user identifies their homepage; localised homepages can have a path.
   return urls;
 }
+export const VIDEO_CONTEXT_MARKER = "\n\n[Owner-supplied video description or transcript]\n";
+export function splitPageContext(value: string) {
+  const index = value.indexOf(VIDEO_CONTEXT_MARKER);
+  return index < 0 ? { reader: value, video: "" } : { reader: value.slice(0, index), video: value.slice(index + VIDEO_CONTEXT_MARKER.length) };
+}
+export function joinPageContext(reader: string, video: string) {
+  return video ? `${reader}${VIDEO_CONTEXT_MARKER}${video}` : reader;
+}
 export function normalizePageContexts(values: unknown, urls: string[]) {
   if (!Array.isArray(values) || values.length !== urls.length)
     throw new Error("Add context for each selected page, or leave it blank.");
   return values.map((value) => {
-    if (typeof value !== "string" || value.length > 1200)
+    if (typeof value !== "string" || value.length > 12000)
       throw new Error("Page context is too long.");
-    return value.trim();
+    const { reader, video } = splitPageContext(value);
+    if (reader.length > 1200 || video.length > 10000)
+      throw new Error("Page context or video description is too long.");
+    return joinPageContext(reader.trim(), video.trim());
   });
 }
 export function stageBudget(
