@@ -535,6 +535,7 @@ export default function AuditWorkspace() {
           </div>
           </div>
           <p className="mt-3 text-sm text-neutral-300">Three practical findings. Just $5 — credited toward a Reader Side Comprehensive Audit if you decide to go further.</p>
+          <p className="mt-3 max-w-2xl text-sm text-neutral-300"><strong className="text-[#eeeae0]">Try it with confidence.</strong> If your Reader Discovery Audit doesn’t work or you’re unhappy with it, email <a className="underline" href="mailto:support@multirrupt.ai">support@multirrupt.ai</a> and we’ll refund your $5.</p>
           <details className="mt-3 text-sm text-neutral-400">
             <summary className="cursor-pointer">What’s included and how the credit works</summary>
             <p className="mt-2">Your Discovery Audit includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One $5 credit can be applied to a comprehensive audit, even for a different site; credits do not stack. When the homepage matches, your saved evidence and findings carry forward.</p>
