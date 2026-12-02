@@ -129,6 +129,18 @@ async function fetchSupportingPage(initialUrl: URL) {
   throw new Error("The page redirected too many times.");
 }
 
+// The short-lived content URL uses the same bounded, DNS-pinned public fetch.
+async function fetchRenderedContent(contentUrl: string, pageUrl: URL, status?: string) {
+  const url = new URL(contentUrl);
+  if (url.protocol !== "https:") throw new Error("Invalid rendered content URL.");
+  const response = await fetchPublicHtml(url, MAX_HTML_BYTES, HTML_TIMEOUT_MS, DESKTOP_USER_AGENT);
+  if (response.status < 200 || response.status >= 300) throw new Error("Rendered content unavailable.");
+  const text = stripHtmlToReadableText(response.html);
+  const title = extractHtmlTitle(response.html);
+  if (!text || /bot verification|verify (?:that )?you are not a robot|checking your browser|human verification/i.test(`${title}\n${text.slice(0, 1000)}`)) throw new Error("Rendered content unavailable.");
+  return { finalUrl: pageUrl, title, text, technicalEvidence: `Rendered HTML from the same capture; this does not establish crawler access.\n${supportingHtmlEvidence(response.html, Number(status) || 0, "text/html").replace("HTTP status: 0", "HTTP status: unavailable")}` };
+}
+
 async function sliceFullPageCapture(
   fullPagePng: Buffer,
   finalUrl: URL,
@@ -235,7 +247,11 @@ export async function captureRenderedPage(
     requestId,
     discoverySampling ? DISCOVERY_CAPTURE_HEIGHT : safeMaxViewports * VIEWPORT.height
   );
-  const supportingPage = await supportingPagePromise;
+  let supportingPage = await supportingPagePromise;
+  if (capture.contentUrl) {
+    try { supportingPage = await fetchRenderedContent(capture.contentUrl, supportingPage?.finalUrl ?? initialUrl, capture.targetStatus); }
+    catch { console.warn("ScreenshotOne rendered content unavailable; using separately fetched text if available", { requestId, hostname: initialUrl.hostname }); }
+  }
   const finalUrl = supportingPage?.finalUrl ?? initialUrl;
   await validatePublicBrowserUrl(finalUrl);
 
