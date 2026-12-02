@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import GravitasApp from "@/components/GravitasApp";
 import { authenticatedLifecycle } from "@/lib/lifecycle-server";
 import { canWorkOnAudit } from "@/lib/audit/editor-access";
+import { splitPageContext } from "@/lib/audit/contracts";
 import { PassCheckout } from "./pass-checkout";
 import { PassActivation } from "./pass-activation";
 import { stripe } from "@/lib/supabase/stripe";
@@ -78,12 +79,14 @@ export default async function Remediate({
   const selectedFinding = findingTarget && selectedReport?.findings[findingNumber!] || null;
   if (selectedFinding && !selectedFinding.evidence.some((e) => e.page === index + 1)) notFound();
   if (findingTarget && !selectedFinding) notFound();
+  const pageContext = splitPageContext(job.page_contexts?.[index] || "");
   const context = JSON.stringify({
     methodology: "Reader Side Audit V1.0",
     page: index + 1,
     source_url: source.finalUrl,
     captured_at: source.capturedAt,
-    declared_reader_context: job.page_contexts?.[index] || "",
+    declared_reader_context: pageContext.reader,
+    owner_supplied_video_context: pageContext.video,
     work_focus: selectedFinding ? "Address the selected finding while preserving the coherence and strengths of the whole page." : "Consider the page as a whole, addressing interconnected findings together while preserving its strengths.",
     selected_finding: selectedFinding,
     individual: job.reports[index] || null,
@@ -97,7 +100,7 @@ export default async function Remediate({
     findings: pageReport?.findings.filter((finding) =>
       finding.evidence.some((evidence) => evidence.page === index + 1),
     ) || [],
-    readerContext: job.page_contexts?.[index] || "",
+    readerContext: pageContext.reader,
   };
   return <GravitasApp auditHandoff={{ id: job.id, source, context, focus: selectedFinding?.title || null, guidance }} />;
 }
