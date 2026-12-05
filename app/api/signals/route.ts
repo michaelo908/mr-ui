@@ -32,6 +32,7 @@ export async function POST(req: Request) {
       properties: sanitizeClientSignalProperties(body.name, body.properties),
       isTest:
         process.env.GRAVITAS_SIGNALS_TEST_MODE === "true" ||
+        body.isTest === true ||
         req.headers.get("x-gravitas-test") === "1" ||
         hostname === "localhost" ||
         hostname === "127.0.0.1",
