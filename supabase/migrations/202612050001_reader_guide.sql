@@ -14,3 +14,5 @@ create table if not exists public.reader_guide_signups (
   delivery_outcome text
 );
 alter table public.reader_guide_signups enable row level security;
+
+grant select, insert, update on public.reader_guide_signups to service_role;
