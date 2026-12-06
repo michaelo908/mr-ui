@@ -4545,6 +4545,11 @@ if (urlSourceImages.length > 0) {
     )}
   />
   {showSimpleJumpIn ? (
+    <p className="mt-3 text-base font-bold leading-6 text-amber-300">
+      Multirrupt is best tried with something you wrote so you can see it as others might.
+    </p>
+  ) : null}
+  {showSimpleJumpIn ? (
     <button type="button" className="mt-2 text-sm text-sky-300 underline underline-offset-4 disabled:opacity-50"
       disabled={isDemoLocked || isLoading}
       onClick={() => {
