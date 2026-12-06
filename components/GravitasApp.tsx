@@ -3222,7 +3222,7 @@ useEffect(() => {
   async function openSubscription() {
     if (!(await persistJumpInWorkspace())) return;
     window.localStorage.setItem(GRAVITAS_RESUME_MARKER_KEY, GRAVITAS_RESUME_TARGET);
-    window.location.assign(jumpInPurchaseUrl("https://buy.stripe.com/dRmbJ3c5S4ppb9y5Cm3AY0j", initializeSignalIdentity()));
+    window.location.assign(jumpInPurchaseUrl("https://buy.stripe.com/test_14AcN7gm8dZZ6Ti2qa3AY02", initializeSignalIdentity()));
   }
 
   function markJumpInExpired() {
