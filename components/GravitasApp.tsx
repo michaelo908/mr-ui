@@ -3219,6 +3219,12 @@ useEffect(() => {
     router.push(`/login?next=${encodeURIComponent(HOMEPAGE_JUMP_IN_RESUME_TARGET)}`);
   }
 
+  async function openSubscription() {
+    if (!(await persistJumpInWorkspace())) return;
+    window.localStorage.setItem(GRAVITAS_RESUME_MARKER_KEY, GRAVITAS_RESUME_TARGET);
+    window.location.assign(jumpInPurchaseUrl("https://buy.stripe.com/dRmbJ3c5S4ppb9y5Cm3AY0j", initializeSignalIdentity()));
+  }
+
   function markJumpInExpired() {
     if (!isJumpIn || !jumpInSession) return;
     setJumpInNow(
@@ -4068,14 +4074,20 @@ if (urlSourceImages.length > 0) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <a
+            {isJumpIn ? (
+              <>
+                <a href={JUMP_IN_DAY_PASS_URL} onClick={handleDayPassClick} className="rounded-xl border border-neutral-700 px-3 py-2 text-sm text-neutral-200 hover:bg-neutral-900">48-Hour Pass</a>
+                <button type="button" onClick={() => void openSubscription()} className="rounded-xl border border-neutral-700 px-3 py-2 text-sm text-neutral-200 hover:bg-neutral-900">Subscribe</button>
+              </>
+            ) : null}
+            {!isJumpIn ? <a
               href="https://multirrupt.com/multirrupt-answers/"
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-xl border border-neutral-800 px-3 py-2 text-sm hover:bg-neutral-900"
             >
               Multirrupt Answers
-            </a>
+            </a> : null}
             {!isJumpIn && isSubscribed === false ? (
               <button
                 onClick={handleSubscribe}
@@ -4138,6 +4150,10 @@ if (urlSourceImages.length > 0) {
             ) : null}
           </div>
         </header>
+
+        {isJumpIn && !jumpInExpired && workspaceStorageWarning ? (
+          <p className="mb-4 text-sm text-amber-200" role="alert">{workspaceStorageWarning}</p>
+        ) : null}
 
         {restoredWorkspaceNotice ? (
           <div
@@ -4544,11 +4560,6 @@ if (urlSourceImages.length > 0) {
       isDemoLocked && "cursor-not-allowed opacity-60"
     )}
   />
-  {showSimpleJumpIn ? (
-    <p className="mt-3 text-base font-bold leading-6 text-amber-300">
-      Multirrupt is best tried with something you wrote so you can see it as others might.
-    </p>
-  ) : null}
   {showSimpleJumpIn ? (
     <button type="button" className="mt-2 text-sm text-sky-300 underline underline-offset-4 disabled:opacity-50"
       disabled={isDemoLocked || isLoading}
