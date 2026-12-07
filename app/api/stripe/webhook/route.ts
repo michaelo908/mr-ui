@@ -188,7 +188,7 @@ async function upsertSubscription(input: {
 
 async function sendTransactionalEmail(input: {
   eventId: string;
-  effect: "day-pass" | "subscription-activation" | "payment-failed" | "cancellation-scheduled";
+  effect: "day-pass" | "subscription-activation" | "payment-failed" | "cancellation-scheduled" | "ebook";
   to: string;
   email: { subject: string; html: string; text: string };
 }) {
@@ -312,6 +312,26 @@ async function processCheckout(event: Stripe.Event, session: Stripe.Checkout.Ses
   }
   const jumpInReference = readJumpInPurchaseReference(session.client_reference_id);
   const lineItems = await checkoutLineItems(session.id);
+  const ebookPrice = process.env.STRIPE_HIDDEN_CAMPAIGN_PRICE_ID || (event.livemode ? "price_1Uk0d3PEeaE0AI8SzaYFYw8E" : undefined);
+  if (ebookPrice && lineItems.data.some((item) => item.price?.id === ebookPrice)) {
+    if (session.payment_status !== "paid") return;
+    const email = session.customer_details?.email;
+    if (!email) throw new WebhookFailure("checkout_email_missing", false);
+    const download = "https://ixhbcjippdxzdhlerndj.supabase.co/storage/v1/object/public/downloads/hidden-campaign.pdf";
+    await runSideEffect(event.id, `email:ebook:${session.id}`, async () => {
+      await sendTransactionalEmail({
+        eventId: session.id,
+        effect: "ebook",
+        to: email,
+        email: {
+          subject: "Your copy of The Hidden Campaign",
+          text: `Thank you for purchasing The Hidden Campaign by Michael Oliphant.\n\nRead or download your ebook: ${download}\n\nIf you need help, reply to this email.\n\nMultirrupt`,
+          html: `<p>Thank you for purchasing <strong>The Hidden Campaign</strong> by Michael Oliphant.</p><p><a href="${download}">Read or download your ebook</a></p><p>If you need help, reply to this email.</p><p>Multirrupt</p>`,
+        },
+      });
+    });
+    return;
+  }
   const isDayPass = lineItems.data.some((item) => isDayPassPrice(item.price?.id, GRAVITAS_DAY_PASS_PRICE_ID, process.env.STRIPE_PREVIOUS_DAY_PASS_PRICE_ID));
   if (isDayPass) {
     await fulfilDayPass(event, session);
