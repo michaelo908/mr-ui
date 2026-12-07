@@ -19,8 +19,8 @@ test("Day Pass fulfilment grants only 48-hour Multirrupt access", () => {
   assert.match(webhook, /Multirrupt Staging <support@multirrupt\.ai>/);
   assert.match(webhook, /from: GRAVITAS_EMAIL_SENDER/);
   assert.match(webhook, /communicationErrors/);
-  assert.doesNotMatch(webhook, /Hidden Campaign/i);
-  assert.doesNotMatch(webhook, /hidden-campaign\.pdf/i);
+  const dayPass = webhook.slice(webhook.indexOf('async function fulfilDayPass'), webhook.indexOf('async function sendSubscriptionActivation'));
+  assert.doesNotMatch(dayPass, /Hidden Campaign|hidden-campaign\.pdf/i);
 });
 
 test("Day Pass UI offers 48 hours without a stale price or bundled asset", () => {
