@@ -649,7 +649,7 @@ export default function AuditWorkspace() {
                   disabled={busy || accountLoading || !signedIn}
                   onClick={() => void start(paidKind)}
                 >
-                  Start purchased{" "}
+                  Start {checkout.startsWith("gift_") ? "gifted" : "purchased"}{" "}
                   {paidKind === "readiness"
                     ? "Reader Side AI Answer Readiness"
                     : "Comprehensive Audit"}
@@ -664,27 +664,27 @@ export default function AuditWorkspace() {
             </div>}
           </div>
         </section>
-        {purchases.some((p) => p.entitlement_key !== `checkout:${checkout}`) && (
+        {purchases.some((p) => p.entitlement_key !== (checkout?.startsWith("gift_") ? `gift:${checkout.slice(5)}` : `checkout:${checkout}`)) && (
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">
-              Purchased assessments ready to use
+              Assessments ready to use
             </h2>
-            {purchases.filter((p) => p.entitlement_key !== `checkout:${checkout}`).map((p) => (
+            {purchases.filter((p) => p.entitlement_key !== (checkout?.startsWith("gift_") ? `gift:${checkout.slice(5)}` : `checkout:${checkout}`)).map((p) => (
               <button
                 key={p.entitlement_key}
                 className="mr-3 rounded-lg border border-sky-700 px-4 py-2"
                 disabled={busy}
                 onClick={() => {
-                  setCheckout(p.entitlement_key.slice(9));
+                  setCheckout(p.entitlement_key.startsWith("gift:") ? `gift_${p.entitlement_key.slice(5)}` : p.entitlement_key.slice(9));
                   setPaidKind(p.kind);
                   if (p.kind === "comprehensive") setShowComprehensive(true);
                   setParentId(p.parent_id);
                   setError(
-                    "Purchase selected. Check your URLs, then select Start purchased audit above.",
+                    "Assessment selected. Check your URLs, then select Start audit above.",
                   );
                 }}
               >
-                Select purchased {p.kind === "mini" ? "Discovery" : p.kind === "comprehensive" ? "Comprehensive Audit" : "AI Answer Readiness"}
+                Select {p.kind === "mini" ? "Discovery" : p.kind === "comprehensive" ? "Comprehensive Audit" : "AI Answer Readiness"}
               </button>
             ))}
           </section>

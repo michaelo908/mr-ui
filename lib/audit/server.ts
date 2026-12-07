@@ -200,10 +200,12 @@ export async function entitlementDetails(
 ): Promise<{ key: string; sourceAuditId: string | null }> {
   const db = auditAdmin();
   if (checkout) {
+    const gift = /^gift_([a-f0-9]{64})$/.exec(checkout);
+    const entitlementKey = gift ? `gift:${gift[1]}` : `checkout:${checkout}`;
     const { data } = await db
       .from("reader_audit_entitlements")
       .select("entitlement_key,source_audit_id")
-      .eq("entitlement_key", `checkout:${checkout}`)
+      .eq("entitlement_key", entitlementKey)
       .eq("user_id", userId)
       .eq("kind", kind)
       .is("consumed_at", null)

@@ -43,7 +43,7 @@ export async function GET() {
           .from("reader_audit_entitlements")
           .select("entitlement_key,kind,parent_id")
           .eq("user_id", actor.user.id)
-          .like("entitlement_key", "checkout:%")
+          .or("entitlement_key.like.checkout:%,entitlement_key.like.gift:%")
           .is("consumed_at", null)
           .is("audit_id", null)
       : { data: [] };
