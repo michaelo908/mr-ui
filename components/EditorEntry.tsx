@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import GravitasApp from "@/components/GravitasApp";
+import PublicHome from "@/components/PublicHome";
 import { createClient } from "@/lib/supabase/client";
 
 export default function EditorEntry() {
-  const [mode, setMode] = useState<"loading" | "jump-in" | "full" | "error">("loading");
+  const [mode, setMode] = useState<"loading" | "public" | "jump-in" | "full" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -18,7 +19,8 @@ export default function EditorEntry() {
         // A visitor without a session can open the editor before signing in.
         if (error && error.name !== "AuthSessionMissingError") throw error;
         if (!user) {
-          if (active) setMode("jump-in");
+          const resume = new URLSearchParams(window.location.search).get("resume");
+          if (active) setMode(resume === "jump-in" ? "jump-in" : "public");
           return;
         }
 
@@ -45,6 +47,7 @@ export default function EditorEntry() {
   }, [attempt]);
 
   if (mode === "loading") return <main>Opening your editor…</main>;
+  if (mode === "public") return <PublicHome />;
   if (mode === "error") {
     return (
       <main>
