@@ -223,3 +223,15 @@ test("Preserve accepts distinctive short-line rhythm but still rejects placehold
   assert.equal(isValidRewriteCandidate(prose, "", "sustained-preserve"), true);
   assert.equal(isValidRewriteCandidate("The user did not request a rewrite of this document.", "", "sustained-preserve"), false);
 });
+
+
+test("a failed initial rewrite preserves the completed analysis for every account", () => {
+  const app = read("components/GravitasApp.tsx");
+  const start = app.indexOf('requestKind: "initial-rewrite-repair"');
+  const end = app.indexOf('const initialRewrites =', start);
+  const repair = app.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(repair, /dayPassAnalysesRemaining/);
+  assert.match(repair, /removeStructuredRewrite\(normalizedOutput\)/);
+  assert.match(app, /The analysis is ready, but the first rewrite could not be completed/);
+});
