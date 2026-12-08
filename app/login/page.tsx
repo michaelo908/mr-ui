@@ -259,7 +259,7 @@ export default function LoginPage() {
         </form>
         {!isAuditSignIn && <p className="mt-6 text-center text-sm text-neutral-400">
           New to Multirrupt? — just{" "}
-          <Link href="/" className="text-sky-300 underline underline-offset-4 hover:text-sky-200">
+          <Link href="/jump-in" className="text-sky-300 underline underline-offset-4 hover:text-sky-200">
             Jump In here
           </Link>
         </p>}
