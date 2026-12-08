@@ -14,6 +14,7 @@ export async function proxy(request: NextRequest) {
     "/mind-reading-guide",
     "/reader-side",
     "/multirrupt-answers",
+    "/contact-us",
     "/hidden-campaign",
     "/api/audit",
     "/api/jump-in",
