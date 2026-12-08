@@ -4009,7 +4009,7 @@ if (urlSourceImages.length > 0) {
               Multirrupt {MULTIRRUPT_RELEASE} · build {MULTIRRUPT_BUILD}
             </div>
             <a
-              href="https://multirrupt.com"
+              href="https://www.multirrupt.ai/"
               className="mt-3 inline-flex text-xs font-medium text-neutral-400 underline decoration-neutral-600 underline-offset-4 transition hover:text-neutral-200"
             >
               ← Back to Multirrupt.com
@@ -4081,7 +4081,7 @@ if (urlSourceImages.length > 0) {
               </>
             ) : null}
             {!isJumpIn ? <a
-              href="https://multirrupt.com/multirrupt-answers/"
+              href="https://www.multirrupt.ai/multirrupt-answers"
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-xl border border-neutral-800 px-3 py-2 text-sm hover:bg-neutral-900"

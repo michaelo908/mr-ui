@@ -12,7 +12,7 @@ export default function FounderPage() {
       <div className="mx-auto max-w-6xl">
         <header className="gravitas-header flex items-center justify-between rounded-2xl px-5 py-4 sm:px-6">
           <Link href="/" aria-label="Multirrupt editor home" className="gravitas-blue-logo multirrupt-editor-logo" />
-          <a href="https://multirrupt.com" className="text-sm text-slate-300 transition hover:text-white">How Multirrupt works <span aria-hidden="true">↗</span></a>
+          <a href="https://www.multirrupt.ai/" className="text-sm text-slate-300 transition hover:text-white">How Multirrupt works <span aria-hidden="true">↗</span></a>
         </header>
 
         <section className="mx-auto grid max-w-5xl gap-8 py-14 lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:py-24">
@@ -23,7 +23,7 @@ export default function FounderPage() {
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">We are opening a small Founder membership for people who write work that matters and want to help shape where this goes next.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <FounderAction className="rounded-xl bg-[#e7725c] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-950/30 transition hover:bg-[#f1846f]" />
-              <a href="https://multirrupt.com" className="rounded-xl border border-slate-600 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-400 hover:text-white">See Multirrupt first</a>
+              <a href="https://www.multirrupt.ai/" className="rounded-xl border border-slate-600 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-400 hover:text-white">See Multirrupt first</a>
             </div>
           </div>
 
@@ -58,7 +58,7 @@ export default function FounderPage() {
           <h2 className="text-2xl font-semibold text-white">This is deliberately a small group.</h2>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-400">If the work is useful to you, and you want a closer view of a product that is still taking shape, Founder membership is the right place to begin.</p>
           <FounderAction className="mt-7 inline-flex rounded-xl bg-[#e7725c] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#f1846f]" />
-          <p className="mt-5 text-xs text-slate-500">New to Multirrupt? <a className="text-slate-300 underline underline-offset-4 hover:text-white" href="https://multirrupt.com">See how it works first.</a></p>
+          <p className="mt-5 text-xs text-slate-500">New to Multirrupt? <a className="text-slate-300 underline underline-offset-4 hover:text-white" href="https://www.multirrupt.ai/">See how it works first.</a></p>
         </section>
       </div>
     </main>
