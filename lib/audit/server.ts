@@ -215,7 +215,7 @@ export async function entitlementDetails(
     return { key: data.entitlement_key, sourceAuditId: data.source_audit_id };
   }
   if (kind !== "comprehensive")
-    throw new Error(kind === "mini" ? "Purchase a Reader Discovery Audit to continue." : "Purchase Reader Side AI Answer Readiness to continue.");
+    throw new Error(kind === "mini" ? "Purchase a Reader Side Discovery to continue." : "Purchase Reader Side AI Answer Readiness to continue.");
   const access = await authenticatedLifecycle();
   if (
     !access ||
@@ -223,7 +223,7 @@ export async function entitlementDetails(
     access.lifecycle.state !== "subscriber"
   )
     throw new Error(
-      "Purchase an audit or use an active subscription allowance.",
+      "Purchase a Reader Side assessment or use an active subscription allowance.",
     );
   const { data } = await db
     .from("subscriptions")

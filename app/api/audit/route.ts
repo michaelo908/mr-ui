@@ -37,7 +37,7 @@ export async function GET() {
       // substitute for sign-in when starting or purchasing an assessment.
       : query.eq("anonymous_hash", actor.hash);
     const { data, error } = await query;
-    if (error) throw new Error("Saved audits are temporarily unavailable.");
+    if (error) throw new Error("Saved reports are temporarily unavailable.");
     const purchases = actor.user
       ? await auditAdmin()
           .from("reader_audit_entitlements")
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     const actor = await identity(true);
     if (!actor.user)
       return NextResponse.json(
-        { error: "Sign in to purchase or use an audit." },
+        { error: "Sign in to purchase or use a Reader Side assessment." },
         { status: 401 },
       );
     const ownerAuthorised = await auditOwnerAccess(actor.user);
@@ -87,7 +87,7 @@ export async function POST(req: Request) {
         parent.status !== "completed" ||
         parent.user_id !== actor.user?.id
       )
-        throw new Error("Select your completed Reader Side audit.");
+        throw new Error("Select your completed Reader Side assessment.");
       urls = parent.urls;
       const savedContexts = parent.page_contexts;
       contexts = urls.map((_, index) => savedContexts?.[index] || "");
@@ -159,7 +159,7 @@ export async function POST(req: Request) {
       audit: publicAudit(await ownedAudit(data)),
     });
     // Route-handler cookie writes are made explicit here. This opaque token is
-    // a per-browser recovery capability for the saved audit only; it is never
+    // a per-browser recovery capability for the saved report only; it is never
     // accepted as an account session or payment authority.
     if (actor.createdBrowserCapability && actor.token) {
       response.cookies.set("mr_audit_owner", actor.token, {

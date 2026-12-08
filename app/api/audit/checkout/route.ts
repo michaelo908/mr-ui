@@ -15,12 +15,12 @@ export async function POST(req: Request) {
     const actor = await identity();
     if (!actor.user)
       return NextResponse.json(
-        { error: "Sign in to purchase an audit." },
+        { error: "Sign in to purchase a Reader Side assessment." },
         { status: 401 },
       );
     const body = await req.json();
     const kind = body.kind;
-    if (kind === "readiness") throw new Error("Reader Side AI Answer Readiness is included with your audit.");
+    if (kind === "readiness") throw new Error("Reader Side AI Answer Readiness is included with your report.");
     if (
       !["mini", "comprehensive", "readiness"].includes(kind) ||
       !/^[\da-f-]{36}$/i.test(body.requestId)
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
         parent.status !== "completed" ||
         parent.user_id !== actor.user.id
       )
-        throw new Error("Select a completed comprehensive audit.");
+        throw new Error("Select a completed Reader Side Comprehensive.");
     }
     const credit = kind === "comprehensive" ? await miniUpgradeCoupon(actor.user.id) : null;
     const base = process.env.NEXT_PUBLIC_APP_URL!;
@@ -55,8 +55,8 @@ export async function POST(req: Request) {
               unit_amount: kind === "mini" ? 500 : kind === "comprehensive" ? 5900 : 2900,
               product_data: {
                 name:
-                  kind === "mini" ? "Reader Discovery Audit" : kind === "comprehensive"
-                    ? "Reader Side Comprehensive Audit"
+                  kind === "mini" ? "Reader Side Discovery" : kind === "comprehensive"
+                    ? "Reader Side Comprehensive"
                     : "Reader Side AI Answer Readiness",
               },
             },
