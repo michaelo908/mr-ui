@@ -190,7 +190,7 @@ export default function LoginPage() {
           <div className="text-center">
             <h1 className="text-xl font-semibold">{isAuditSignIn ? "Sign in to Reader Side" : "Sign in to Multirrupt"}</h1>
 
-            {isAuditSignIn ? <p className="mt-2 text-sm text-neutral-400">Sign in or create your free account to save your audits. You’ll return to Reader Side to continue.</p> : <>
+            {isAuditSignIn ? <p className="mt-2 text-sm text-neutral-400">Sign in or create your free account to save your reports. You’ll return to Reader Side to continue.</p> : <>
               <p className="mt-2 text-sm text-neutral-400">Narrative analysis and rewrite engine</p>
               <p className="mt-2 text-sm text-neutral-400">See how your message will land before you send it.</p>
             </>}

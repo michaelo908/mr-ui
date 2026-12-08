@@ -277,7 +277,7 @@ export default function AuditWorkspace() {
         }
         const requestedReport = q.get("report");
         if (!requestedReport || !data.signedIn) return;
-        if (!/^[\da-f-]{36}$/i.test(requestedReport)) throw new Error("Audit unavailable.");
+        if (!/^[\da-f-]{36}$/i.test(requestedReport)) throw new Error("Report unavailable.");
         let audit: AuditJob;
         try {
           ({ audit } = await api(`/api/audit/${encodeURIComponent(requestedReport)}`));
@@ -285,7 +285,7 @@ export default function AuditWorkspace() {
           setReportAccessError(true);
           return;
         }
-        if (audit.status !== "completed") throw new Error("This audit is not complete yet. You can find it in your saved audits.");
+        if (audit.status !== "completed") throw new Error("This report is not complete yet. You can find it in your saved reports.");
         setJob(audit);
         requestAnimationFrame(() => reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
       })
@@ -350,7 +350,7 @@ export default function AuditWorkspace() {
         window.history.replaceState(null, "", location.toString());
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start audit.");
+      setError(e instanceof Error ? e.message : "Could not start the assessment.");
     } finally {
       starting.current = false;
       setProgressKind(null);
@@ -409,7 +409,7 @@ export default function AuditWorkspace() {
       await api(`/api/audit/${audit.id}/archive`, { archived });
       setAudits((all) => all.map((a) => a.id === audit.id ? { ...a, archived_at: archived ? new Date().toISOString() : null } : a));
       if (archived && job?.id === audit.id) setJob(null);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not update the saved audit."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not update the saved report."); }
   }
   function exportReport(format: "markdown" | "html") {
     if (!job) return;
@@ -427,23 +427,23 @@ export default function AuditWorkspace() {
             ← Multirrupt editor
           </a>
           <p className="mt-12 text-xs uppercase tracking-[.3em] text-[#dbfb71]">
-            Reader Side · Audit / 01{process.env.NEXT_PUBLIC_APP_URL === "https://gravitas-staging.multirrupt.ai" ? " · Staging" : ""}
+            Reader Side · Discovery / 01{process.env.NEXT_PUBLIC_APP_URL === "https://gravitas-staging.multirrupt.ai" ? " · Staging" : ""}
           </p>
           <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[.98] tracking-tight sm:text-7xl">
             Your website, <span className="italic text-[#dbfb71]">from the reader’s side.</span>
           </h1>
           <p className="mt-7 max-w-2xl text-xl font-bold leading-relaxed text-[#f2eee5]">
             Examine how your pages build understanding, trust and a clear way
-            forward. Start with the $5 Reader Discovery Audit, or select up to five
-            pages for a Reader Side Comprehensive Audit.
+            forward. Start with the $5 Reader Side Discovery, or select up to five
+            pages for a Reader Side Comprehensive.
           </p>
           <p className="mt-9 text-xs uppercase tracking-[.2em] text-[#aeb6a4]">Powered by <span className="font-bold text-[#eeeae0]">Multirrupt</span></p>
         </header>
         <section className="border border-[#59604e] bg-[#1d211a] p-6 sm:p-8">
-          {reportAccessError && <p role="alert" className="mb-5 rounded-lg border border-amber-700 p-4 text-amber-200">We couldn’t open this saved audit. If you signed in with a different email, sign out and use the Multirrupt account you were signed into when you purchased it. Your payment email may be different. You do not need to pay again. If you still need help, contact support@multirrupt.ai.</p>}
+          {reportAccessError && <p role="alert" className="mb-5 rounded-lg border border-amber-700 p-4 text-amber-200">We couldn’t open this saved report. If you signed in with a different email, sign out and use the Multirrupt account you were signed into when you purchased it. Your payment email may be different. You do not need to pay again. If you still need help, contact support@multirrupt.ai.</p>}
           <p className="mb-3 text-xs uppercase tracking-[.25em] text-[#dbfb71]">Begin here / 01</p>
           <h2 className="font-serif text-3xl">Your Site</h2>
-          {availableDiscoveries > 0 && <p role="status" className="mt-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 px-4 py-3 font-semibold text-[#dbfb71]">{availableDiscoveries} × Discovery Audit{availableDiscoveries === 1 ? "" : "s"} available</p>}
+          {availableDiscoveries > 0 && <p role="status" className="mt-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 px-4 py-3 font-semibold text-[#dbfb71]">{availableDiscoveries} × Discovery{availableDiscoveries === 1 ? "" : "s"} available</p>}
           <p className="mt-2 text-sm text-neutral-400">
             Enter the homepage you’d like us to examine.
           </p>
@@ -469,7 +469,7 @@ export default function AuditWorkspace() {
                   className="mt-1 block w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                 />
                 <details className="mt-3 rounded-lg border border-[#7b8656] bg-[#252b1e] p-4 text-neutral-300">
-                  <summary className="cursor-pointer font-semibold text-[#dbfb71]">Additional resources <span className="font-normal text-neutral-300">— context, videos and more</span> <span className="font-normal text-neutral-400">(optional)</span>{contexts[i] ? " · added" : ""}<span className="mt-2 block text-sm font-normal text-neutral-300">Add your page’s purpose and a video description or transcript to help inform your audit.</span></summary>
+                  <summary className="cursor-pointer font-semibold text-[#dbfb71]">Additional resources <span className="font-normal text-neutral-300">— context, videos and more</span> <span className="font-normal text-neutral-400">(optional)</span>{contexts[i] ? " · added" : ""}<span className="mt-2 block text-sm font-normal text-neutral-300">Add your page’s purpose and a video description or transcript to help inform your report.</span></summary>
                   <label htmlFor={`audit-context-${i}`} className="mt-3 block">
                     What should this page help its reader understand, feel, or do?
                   </label>
@@ -496,21 +496,21 @@ export default function AuditWorkspace() {
           </div>
           <label className="mb-6 flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
             <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#dbfb71]" checked={readerUpdates} disabled={busy} onChange={(e) => { setReaderUpdates(e.target.checked); sessionStorage.setItem("mr-audit-reader-updates", String(e.target.checked)); }} />
-            <span>When I purchase an audit, send me occasional Reader Side ideas, examples and updates by email. Optional; unsubscribe anytime.</span>
+            <span>When I purchase a Reader Side assessment, send me occasional Reader Side ideas, examples and updates by email. Optional; unsubscribe anytime.</span>
           </label>
-          {checkout && paidKind === "mini" && !progressKind && <p role="status" className="mb-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 p-4 font-semibold text-[#dbfb71]">Your Discovery Audit is ready. Check your homepage above, then select Start purchased Discovery Audit.</p>}
+          {checkout && paidKind === "mini" && !progressKind && <p role="status" className="mb-4 rounded-lg border border-[#dbfb71]/50 bg-[#dbfb71]/10 p-4 font-semibold text-[#dbfb71]">Your Discovery is ready. Check your homepage above, then select Start purchased Discovery.</p>}
           {progressKind && <div role="status" aria-live="polite" className="mb-5 flex items-start gap-3 rounded-lg border border-sky-700 bg-sky-950/30 p-4 text-sky-100">
             <span aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-sky-300 border-t-transparent" />
-            <div><p className="font-semibold">{progressKind === "readiness" ? "Preparing your AI Answer Readiness review…" : "Your Reader Side audit is underway…"}</p><p className="mt-1 text-sm text-sky-100/80">{progressKind === "mini" ? "We’re examining your homepage." : progressKind === "comprehensive" ? "We’re examining your selected pages and how they work together." : "We’re reviewing the pages from your completed audit."} This may take a few minutes. Your report will appear below and be saved to your account.</p></div>
+            <div><p className="font-semibold">{progressKind === "readiness" ? "Preparing your AI Answer Readiness review…" : "Your Reader Side assessment is underway…"}</p><p className="mt-1 text-sm text-sky-100/80">{progressKind === "mini" ? "We’re examining your homepage." : progressKind === "comprehensive" ? "We’re examining your selected pages and how they work together." : "We’re reviewing the pages from your completed report."} This may take a few minutes. Your report will appear below and be saved to your account.</p></div>
           </div>}
           <div className="rounded-lg border border-[#7b8656] bg-[#252b1e] p-5 sm:p-6">
             <p className="max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">Your report shows you how readers see your site: what keeps them reading and what might hold them back.</p>
             <p className="mb-4 mt-2 text-neutral-300">Three practical findings show you what to do next.</p>
-          {!accountLoading && !signedIn && <p className="mb-3 text-sm text-neutral-300">You’ll be asked to sign in or create a free account first, so your audit can be saved. Then return here to continue to payment.</p>}
+          {!accountLoading && !signedIn && <p className="mb-3 text-sm text-neutral-300">You’ll be asked to sign in or create a free account first, so your report can be saved. Then return here to continue to payment.</p>}
           <div ref={discoveryPurchaseRef} className="scroll-mt-6">
           {returningToDiscovery && signedIn && !checkout && <div role="status" className="mb-3 flex items-center gap-3 text-[#dbfb71]">
             <span aria-hidden="true" className="inline-block text-4xl leading-none motion-safe:animate-bounce">↓</span>
-            <p className="text-lg font-bold">You’re signed in. Click below to purchase your Discovery Audit.</p>
+            <p className="text-lg font-bold">You’re signed in. Click below to purchase your Discovery.</p>
           </div>}
           <div className="flex flex-wrap gap-3">
             {!(checkout && paidKind === "mini") && (
@@ -527,22 +527,22 @@ export default function AuditWorkspace() {
                 window.location.assign("/login?next=%2Faudit");
               }}
             >
-              Reader Discovery Audit · $5
+              Reader Side Discovery · $5
             </button>
             )}
             {ownerTestAccess && <button className="rounded-lg border border-cyan-500 px-4 py-2" disabled={busy} onClick={() => void start("mini", true)}>Run Discovery test</button>}
-            {checkout && paidKind === "mini" && <button className="rounded-full bg-sky-300 px-6 py-3 font-bold text-slate-950 hover:bg-sky-200 disabled:opacity-40" disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery Audit</button>}
+            {checkout && paidKind === "mini" && <button className="rounded-full bg-sky-300 px-6 py-3 font-bold text-slate-950 hover:bg-sky-200 disabled:opacity-40" disabled={busy || accountLoading || !signedIn} onClick={() => void start("mini")}>Start purchased Discovery</button>}
           </div>
           </div>
           </div>
-          <p className="mt-3 max-w-2xl text-sm text-neutral-300"><strong className="text-[#eeeae0]">Try it with confidence.</strong> If your Reader Discovery Audit doesn’t work or you’re unhappy with it, just email us and we’ll refund your $5.</p>
+          <p className="mt-3 max-w-2xl text-sm text-neutral-300"><strong className="text-[#eeeae0]">Try it with confidence.</strong> If your Reader Side Discovery doesn’t work or you’re unhappy with it, just email us and we’ll refund your $5.</p>
           <details className="mt-3 text-sm text-neutral-400">
             <summary className="cursor-pointer">What’s included and how the credit works</summary>
-            <p className="mt-2">Your Discovery Audit includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One $5 credit can be applied to a comprehensive audit, even for a different site; credits do not stack. When the homepage matches, your saved evidence and findings carry forward.</p>
+            <p className="mt-2">Your Discovery includes a summary, seven-dimension reader profile, three evidence-backed findings and tailored Beyond the Homepage guidance. One $5 credit can be applied to a Reader Side Comprehensive, even for a different site; credits do not stack. When the homepage matches, your saved evidence and findings carry forward.</p>
           </details>
           <div ref={comprehensiveRef} className="mt-6 scroll-mt-6 border-t border-neutral-800 pt-5">
             <p className="max-w-2xl text-lg font-medium leading-relaxed text-[#f2eee5]">See how your pages work together — and discover what will make the whole journey clearer and more compelling.</p>
-            <button type="button" className="mt-4 rounded-lg border border-neutral-500 px-4 py-2" aria-expanded={showComprehensive} onClick={() => setShowComprehensive((open) => !open)}>{showComprehensive ? "Hide Comprehensive page selection" : "Reader Side Comprehensive Audit · $59"}</button>
+            <button type="button" className="mt-4 rounded-lg border border-neutral-500 px-4 py-2" aria-expanded={showComprehensive} onClick={() => setShowComprehensive((open) => !open)}>{showComprehensive ? "Hide Comprehensive page selection" : "Reader Side Comprehensive · $59"}</button>
             {showComprehensive && <div>
               <p className="mt-4 text-sm text-neutral-300">Your homepage above is included. Choose up to four more pages, or continue with just the homepage.</p>
           <div className="my-5 space-y-3">
@@ -567,7 +567,7 @@ export default function AuditWorkspace() {
                   className="mt-1 block w-full rounded-lg border border-neutral-600 bg-neutral-900 p-3"
                 />
                 <details className="mt-3 rounded-lg border border-[#7b8656] bg-[#252b1e] p-4 text-neutral-300">
-                  <summary className="cursor-pointer font-semibold text-[#dbfb71]">Additional resources <span className="font-normal text-neutral-300">— context, videos and more</span> <span className="font-normal text-neutral-400">(optional)</span>{contexts[i] ? " · added" : ""}<span className="mt-2 block text-sm font-normal text-neutral-300">Add your page’s purpose and a video description or transcript to help inform your audit.</span></summary>
+                  <summary className="cursor-pointer font-semibold text-[#dbfb71]">Additional resources <span className="font-normal text-neutral-300">— context, videos and more</span> <span className="font-normal text-neutral-400">(optional)</span>{contexts[i] ? " · added" : ""}<span className="mt-2 block text-sm font-normal text-neutral-300">Add your page’s purpose and a video description or transcript to help inform your report.</span></summary>
                   <label htmlFor={`audit-context-${i}`} className="mt-3 block">
                     What should this page help its reader understand, feel, or do?
                   </label>
@@ -617,15 +617,15 @@ export default function AuditWorkspace() {
               </button>
             )}
               </div>
-            {signedIn && !progressKind && ((checkout && paidKind === "comprehensive") || (returningToComprehensive && !checkout)) && <div role="status" className="mb-3 flex items-center gap-3 text-[#dbfb71]"><span aria-hidden="true" className="inline-block text-4xl leading-none motion-safe:animate-bounce">↓</span><p className="text-lg font-bold">{checkout ? "Your Comprehensive Audit is ready. Check your pages, then start your audit below." : "You’re signed in. Check your pages, then click below to purchase your Comprehensive Audit."}</p></div>}
+            {signedIn && !progressKind && ((checkout && paidKind === "comprehensive") || (returningToComprehensive && !checkout)) && <div role="status" className="mb-3 flex items-center gap-3 text-[#dbfb71]"><span aria-hidden="true" className="inline-block text-4xl leading-none motion-safe:animate-bounce">↓</span><p className="text-lg font-bold">{checkout ? "Your Comprehensive is ready. Check your pages, then start your report below." : "You’re signed in. Check your pages, then click below to purchase your Comprehensive."}</p></div>}
             <div className="flex flex-wrap gap-3">
               {accountLoading ? (
-                <p className="text-sm text-neutral-400" role="status">Checking your account and saved audits…</p>
+                <p className="text-sm text-neutral-400" role="status">Checking your account and saved reports…</p>
               ) : signedIn ? (
                 <>
                   {!(checkout && paidKind === "comprehensive") && <>
                     <button className={button} disabled={busy} onClick={() => void purchase("comprehensive")}>
-                      Purchase Comprehensive Audit · $59
+                      Purchase Comprehensive · $59
                     </button>
                     <button className="rounded-lg border border-neutral-600 px-4 py-2" disabled={busy} onClick={() => void start("comprehensive")}>
                       Use subscription allowance
@@ -641,7 +641,7 @@ export default function AuditWorkspace() {
                     sessionStorage.setItem("mr-audit-signin-comprehensive", "true");
                   } catch {}
                   window.location.assign("/login?next=%2Faudit");
-                }}>Reader Side Comprehensive Audit · $59</button>
+                }}>Reader Side Comprehensive · $59</button>
               )}
               {checkout && paidKind !== "mini" && (
                 <button
@@ -652,14 +652,14 @@ export default function AuditWorkspace() {
                   Start purchased{" "}
                   {paidKind === "readiness"
                     ? "Reader Side AI Answer Readiness"
-                    : "Comprehensive Audit"}
+                    : "Comprehensive"}
                 </button>
               )}
             </div>
             <p className="mt-2 text-sm text-neutral-300">Up to five pages. A clear plan for what to improve first.</p>
             <details className="mt-3 text-sm text-neutral-400">
-              <summary className="cursor-pointer">Audit and subscription details</summary>
-              <p className="mt-2">Includes individual page assessments, cross-page synthesis and prioritised remedies. One unused $5 Discovery Audit credit reduces the price to $54, even for a different site. A completed Discovery Audit’s homepage evidence and findings carry forward when the homepage matches. Subscribers receive one comprehensive audit per billing period, with no rollover. Failed runs do not consume the allowance.</p>
+              <summary className="cursor-pointer">Purchase and subscription details</summary>
+              <p className="mt-2">Includes individual page assessments, cross-page synthesis and prioritised remedies. One unused $5 Discovery credit reduces the price to $54, even for a different site. A completed Discovery’s homepage evidence and findings carry forward when the homepage matches. Subscribers receive one Reader Side Comprehensive per billing period, with no rollover. Failed runs do not consume the allowance.</p>
             </details>
             </div>}
           </div>
@@ -680,11 +680,11 @@ export default function AuditWorkspace() {
                   if (p.kind === "comprehensive") setShowComprehensive(true);
                   setParentId(p.parent_id);
                   setError(
-                    "Purchase selected. Check your URLs, then select Start purchased audit above.",
+                    "Purchase selected. Check your URLs, then select the start button for your purchase above.",
                   );
                 }}
               >
-                Select purchased {p.kind === "mini" ? "Discovery" : p.kind === "comprehensive" ? "Comprehensive Audit" : "AI Answer Readiness"}
+                Select purchased {p.kind === "mini" ? "Discovery" : p.kind === "comprehensive" ? "Comprehensive" : "AI Answer Readiness"}
               </button>
             ))}
           </section>
@@ -702,10 +702,10 @@ export default function AuditWorkspace() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-2xl font-semibold">
                 {job.kind === "mini"
-                  ? "Reader Discovery Audit"
+                  ? "Reader Side Discovery"
                   : job.kind === "readiness"
                     ? "Reader Side AI Answer Readiness"
-                    : "Reader Side Comprehensive Audit"}
+                    : "Reader Side Comprehensive"}
               </h2>
               <span role="status" className="text-sm text-neutral-400">
                 {progressKind ? "Working on your review…" : job.status}
@@ -716,9 +716,9 @@ export default function AuditWorkspace() {
             {job.failure && (
               <p className="text-amber-200">
                 {job.failure === "The audit did not meet the evidence contract."
-                  ? "This audit could not be completed because some of its evidence could not be verified."
+                  ? "This assessment could not be completed because some of its evidence could not be verified."
                   : job.failure === "The audit response was incomplete."
-                    ? "This audit could not be completed because the analysis was interrupted before it finished."
+                    ? "This assessment could not be completed because the analysis was interrupted before it finished."
                     : job.failure} Your entitlement has not been consumed.
               </p>
             )}
@@ -746,7 +746,7 @@ export default function AuditWorkspace() {
             {job.result && (
               <div className="rounded-xl border border-sky-700 p-5">
                 <h3 className="font-semibold">Improve the whole page</h3>
-                <p className="my-2 text-sm text-neutral-300">When findings affect the overall narrative, work with them together while preserving what already works. Choose a saved page to bring its audit guidance into the subscription editor.</p>
+                <p className="my-2 text-sm text-neutral-300">When findings affect the overall narrative, work with them together while preserving what already works. Choose a saved page to bring its report guidance into the subscription editor.</p>
                 <div className="flex flex-wrap gap-3">{job.urls.map((url, i) => <a key={url} className="text-sky-300 underline" href={`/audit/${job.id}/remediate?page=${i}`}>Improve page {i + 1}</a>)}</div>
               </div>
             )}
@@ -773,15 +773,15 @@ export default function AuditWorkspace() {
                 </div>
               </details>
             ))}
-            {job.status === "completed" && job.kind === "mini" && <aside className="rounded-xl border border-[#dbfb71]/40 bg-[#dbfb71]/5 p-5"><h3 className="font-semibold text-[#dbfb71]">Ready to look beyond the homepage?</h3><p className="my-3 text-sm text-neutral-300">Choose up to four more pages and discover how they work together. Your eligible $5 Discovery credit is applied at checkout.</p><button className={button} onClick={() => { setUrls([job.urls[0]]); setContexts([job.page_contexts?.[0] || ""]); setShowComprehensive(true); requestAnimationFrame(() => comprehensiveRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>Explore the Comprehensive Audit</button></aside>}
+            {job.status === "completed" && job.kind === "mini" && <aside className="rounded-xl border border-[#dbfb71]/40 bg-[#dbfb71]/5 p-5"><h3 className="font-semibold text-[#dbfb71]">Ready to look beyond the homepage?</h3><p className="my-3 text-sm text-neutral-300">Choose up to four more pages and discover how they work together. Your eligible $5 Discovery credit is applied at checkout.</p><button className={button} onClick={() => { setUrls([job.urls[0]]); setContexts([job.page_contexts?.[0] || ""]); setShowComprehensive(true); requestAnimationFrame(() => comprehensiveRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>Explore Reader Side Comprehensive</button></aside>}
           </section>
         )}
         <section>
-          <h2 className="text-xl font-semibold">Saved audits</h2>
+          <h2 className="text-xl font-semibold">Saved reports</h2>
           <p className="mt-2 text-sm text-neutral-400">
             Your reports are saved automatically. Open one to download a copy; reopening it does not run another analysis.
             {!accountLoading && !signedIn &&
-              " Sign in to retain audits in your account; anonymous access depends on this browser's cookie."}
+              " Sign in to retain reports in your account; anonymous access depends on this browser's cookie."}
           </p>
           <ul className="mt-4 space-y-2">
             {audits.filter((a) => !a.archived_at).map((a) => (
@@ -798,18 +798,18 @@ export default function AuditWorkspace() {
                 >
                   <span className="min-w-0"><span className="block break-all">{a.urls[0]}</span>
                   <span className="mt-1 block text-sm text-neutral-400">
-                    {a.kind === "mini" ? "Reader Discovery Audit" : a.kind === "comprehensive" ? "Reader Side Comprehensive Audit" : "Reader Side AI Answer Readiness"} · {a.status} ·{" "}
+                    {a.kind === "mini" ? "Reader Side Discovery" : a.kind === "comprehensive" ? "Reader Side Comprehensive" : "Reader Side AI Answer Readiness"} · {a.status} ·{" "}
                     {new Date(a.created_at).toLocaleDateString()}
                   </span></span>
                   <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dbfb71] text-xl font-bold text-[#15170e] transition group-hover:bg-white">→</span>
                 </button>
-                {signedIn && <button type="button" disabled={busy || a.status === "running" || a.status === "queued"} aria-label={`Remove ${a.urls[0]} from saved audits`} title="Move to recently removed" onClick={() => void setArchived(a, true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-600 text-neutral-300 transition hover:border-red-400 hover:text-red-300 disabled:opacity-40">×</button>}
+                {signedIn && <button type="button" disabled={busy || a.status === "running" || a.status === "queued"} aria-label={`Remove ${a.urls[0]} from saved reports`} title="Move to recently removed" onClick={() => void setArchived(a, true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-600 text-neutral-300 transition hover:border-red-400 hover:text-red-300 disabled:opacity-40">×</button>}
               </li>
             ))}
           </ul>
           {audits.some((a) => a.archived_at) && <details className="mt-5 text-sm text-neutral-400">
             <summary className="cursor-pointer">Recently removed · {audits.filter((a) => a.archived_at).length}</summary>
-            <p className="mt-2">Removed audits can be restored. Their saved evidence and credits remain available.</p>
+            <p className="mt-2">Removed reports can be restored. Their saved evidence and credits remain available.</p>
             <ul className="mt-3 space-y-2">{audits.filter((a) => a.archived_at).map((a) => <li key={a.id} className="flex items-center justify-between gap-4 rounded-lg border border-neutral-700 p-3"><span className="break-all">{a.urls[0]} · {a.kind === "mini" ? "Discovery" : a.kind === "comprehensive" ? "Comprehensive" : "AI Answer Readiness"}</span><button type="button" onClick={() => void setArchived(a, false)} className="shrink-0 text-[#dbfb71] underline">Restore</button></li>)}</ul>
           </details>}
         </section>

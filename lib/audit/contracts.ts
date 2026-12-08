@@ -78,7 +78,7 @@ export type AuditJob = {
 };
 export function matchingDiscoverySource(source: AuditJob, userId: string, homepage: string): string | null {
   if (source.user_id !== userId || source.kind !== "mini" || source.status !== "completed" || !source.result || !source.source_keys?.length)
-    throw new Error("The saved Discovery Audit is temporarily unavailable. Please try again.");
+    throw new Error("The saved Discovery is temporarily unavailable. Please try again.");
   return source.urls[0] === homepage ? source.id : null;
 }
 export const BUDGETS = {

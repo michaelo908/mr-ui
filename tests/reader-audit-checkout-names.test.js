@@ -16,5 +16,5 @@ test('new audit checkouts use the customer-facing product names', async () => {
     const result = await module.exports.POST({ json: async () => ({ kind, requestId: '12345678-1234-1234-1234-123456789abc' }) });
     assert.equal(result.status, 200);
   }
-  assert.deepEqual(names, ['Reader Discovery Audit', 'Reader Side Comprehensive Audit']);
+  assert.deepEqual(names, ['Reader Side Discovery', 'Reader Side Comprehensive']);
 });
