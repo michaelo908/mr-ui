@@ -3802,8 +3802,8 @@ if (urlSourceImages.length > 0) {
             );
           }
         }
-        } catch (error) {
-          if (dayPassAnalysesRemaining === null) throw error;
+        } catch {
+          // Keep the completed analysis available if rewrite repair fails.
         }
       }
 
@@ -3811,7 +3811,6 @@ if (urlSourceImages.length > 0) {
         rewriteRequired &&
         !isValidRewriteCandidate(initialRewriteContent, specialistAnalysisContext, cadence)
       ) {
-        if (dayPassAnalysesRemaining === null) throw new Error("The rewrite could not be completed. Please try again.");
         initialRewriteContent = undefined;
         normalizedOutput = removeStructuredRewrite(normalizedOutput);
       }
