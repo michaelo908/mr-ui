@@ -2,6 +2,7 @@
 
 import type { SignalAttribution } from "@/lib/signals/contracts";
 import type { SignalName } from "@/lib/signals/registry";
+import { READER_CAMPAIGN_STORAGE, readerCampaign } from "./reader-campaign";
 import { trackMetaSignal } from "@/lib/meta-pixel";
 
 const VISITOR_KEY = "gravitasVisitorIdV1";
@@ -81,13 +82,32 @@ function readJson(key: string): SignalAttribution | undefined {
 export function initializeSignalIdentity() {
   const visitorId = safeStorage(localStorage, VISITOR_KEY, crypto.randomUUID());
   const sessionId = safeStorage(sessionStorage, SESSION_KEY, crypto.randomUUID());
-  const touch = captureAttribution();
+  const attribution = captureAttribution();
+  const campaign = attribution.landingPath === "/reader-side"
+    ? readerCampaign(new URLSearchParams(window.location.search))
+    : undefined;
+  const touch = campaign ? { ...attribution, ...campaign } : attribution;
+  if (campaign) {
+    try {
+      localStorage.setItem(READER_CAMPAIGN_STORAGE, JSON.stringify({
+        visitorId, campaign: campaign.utmCampaign ?? "", expires: Date.now() + 30 * 86400000,
+      }));
+    } catch {}
+  }
   const firstTouch = readJson(FIRST_TOUCH_KEY) ?? touch;
   try {
     if (!localStorage.getItem(FIRST_TOUCH_KEY)) localStorage.setItem(FIRST_TOUCH_KEY, JSON.stringify(firstTouch));
     localStorage.setItem(LAST_TOUCH_KEY, JSON.stringify(touch));
   } catch {}
   return { visitorId, sessionId, firstTouch, lastTouch: touch };
+}
+
+export function readerCampaignForCheckout() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(READER_CAMPAIGN_STORAGE) || "null");
+    if (stored && stored.expires > Date.now()) return { visitorId: stored.visitorId, campaign: stored.campaign };
+  } catch {}
+  return undefined;
 }
 
 export function signalHeaders(surface: "jump-in" | "paid" | "acquisition") {

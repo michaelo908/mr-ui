@@ -1,4 +1,6 @@
 "use client";
+
+import { readerCampaignForCheckout } from "@/lib/signals/client";
 import { useEffect, useRef, useState } from "react";
 import type {
   AuditJob,
@@ -376,6 +378,7 @@ export default function AuditWorkspace() {
         parentId: parent,
         requestId: crypto.randomUUID(),
         readerUpdates,
+        readerCampaign: readerCampaignForCheckout(),
       });
       if (kind === "mini") {
         sessionStorage.removeItem("mr-audit-signin-discovery");
