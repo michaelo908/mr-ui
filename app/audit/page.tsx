@@ -1,3 +1,4 @@
+import ReaderGoogleAds from "@/components/ReaderGoogleAds";
 import { notFound } from "next/navigation";
 import { requireAuditEnvironment } from "@/lib/audit/server";
 import AuditWorkspace from "./workspace";
@@ -8,5 +9,5 @@ export default function AuditPage() {
   } catch {
     notFound();
   }
-  return <AuditWorkspace />;
+  return <><AuditWorkspace /><ReaderGoogleAds /></>;
 }

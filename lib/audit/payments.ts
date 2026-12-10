@@ -1,4 +1,5 @@
 import "server-only";
+import { readerCampaignTouch } from "@/lib/signals/reader-campaign";
 import { miniCouponId } from "./pricing";
 import type Stripe from "stripe";
 import { auditAdmin, auditSignal, requireAuditEnvironment } from "./server";
@@ -58,9 +59,12 @@ export async function fulfilAuditPayment(session: Stripe.Checkout.Session) {
       user_id: session.metadata.user_id,
     },
     {
-      amount_total: amount,
+      amount_total: session.amount_total,
+      currency: session.currency,
+      ...(session.metadata.reader_campaign_visitor ? { campaign_visitor_id: session.metadata.reader_campaign_visitor } : {}),
       visitor_id: session.metadata.audit_visitor_id || "",
     },
+    session.metadata.reader_campaign_visitor ? readerCampaignTouch(session.metadata.reader_campaign_utm) : undefined,
   );
   return true;
 }

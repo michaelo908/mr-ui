@@ -13,6 +13,7 @@ import {
   type AuditSource,
 } from "./contracts";
 import { AUDIT_MAX_SUPPORTING_TEXT, captureRenderedPage } from "@/lib/viewport-capture";
+import type { SignalAttribution } from "@/lib/signals/contracts";
 import { recordSignal } from "@/lib/signals/server";
 import { hasAuditOwnerAccess } from "./owner-access";
 
@@ -155,6 +156,7 @@ export async function auditSignal(
     anonymous_hash?: string | null;
   },
   extra: Record<string, string | number | boolean> = {},
+  lastTouch?: SignalAttribution,
 ) {
   const ownerTest = await auditOwnerAccess(job.user_id ? { id: job.user_id } : null);
   await recordSignal(name, {
@@ -168,6 +170,7 @@ export async function auditSignal(
       : undefined,
     surface: job.kind === "mini" ? "acquisition" : "paid",
     verified: true,
+    lastTouch,
     isTest: !requireAuditEnvironment() || ownerTest,
     properties: { audit_id: job.id, audit_kind: job.kind, ...extra, owner_test: ownerTest },
   });
