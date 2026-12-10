@@ -37,6 +37,7 @@ test("exclusion subscribers follow persisted changes and unsubscribe cleanly", (
   }).outputText, {
     module: loadedModule, exports: loadedModule.exports, window, Event,
     require: (name) => {
+      if (name === "./reader-campaign") return {};
       assert.equal(name, "@/lib/meta-pixel");
       return { trackMetaSignal: () => {} };
     },

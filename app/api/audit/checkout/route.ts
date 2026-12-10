@@ -1,3 +1,4 @@
+import { readerCampaignTouch } from "@/lib/signals/reader-campaign";
 import { NextResponse } from "next/server";
 import { miniUpgradeCoupon } from "@/lib/audit/pricing";
 import { stripe } from "@/lib/supabase/stripe";
@@ -36,6 +37,14 @@ export async function POST(req: Request) {
         throw new Error("Select a completed Reader Side Comprehensive.");
     }
     const credit = kind === "comprehensive" ? await miniUpgradeCoupon(actor.user.id) : null;
+    const campaignVisitor = body.readerCampaign?.visitorId;
+    const campaignMetadata: Record<string, string> = typeof campaignVisitor === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(campaignVisitor)
+      ? {
+          reader_campaign_visitor: campaignVisitor,
+          reader_campaign_utm: readerCampaignTouch(body.readerCampaign.campaign).utmCampaign ?? "",
+        }
+      : {};
     const base = process.env.NEXT_PUBLIC_APP_URL!;
     const session = await stripe.checkout.sessions.create(
       {
@@ -72,6 +81,7 @@ export async function POST(req: Request) {
           audit_request_id: body.requestId,
           parent_audit_id: body.parentId || "",
           reader_side_updates: body.readerUpdates === true ? "yes" : "no",
+          ...campaignMetadata,
           reader_side_consent_version: "2026-11-29",
         },
       },

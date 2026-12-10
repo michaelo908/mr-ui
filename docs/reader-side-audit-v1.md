@@ -96,3 +96,58 @@ Migration `202611280003_carry_mini_to_comprehensive.sql` is applied to staging. 
 Each selected URL now has an optional prompt: “What should this page help its reader understand, feel, or do?” It lets an owner declare relevant reader situation and page intent, such as a warm nurture message, a high-consideration purchase, a fundraising appeal or an aspirational product page. Context is kept separately from captured page evidence and is passed separately to page assessment, cross-page synthesis and AI Answer Readiness. It guides the standard used for the assessment; it cannot excuse weak orientation, unsupported authority or an ineffective route forward.
 
 Migration `202611280004_reader_context.sql` is applied to staging and persists the URL-aligned context as `page_contexts`. Context must match the selected URL set and each entry is limited to 1,200 characters. Frontend deployment `dpl_AuZHNwxPtahGDDCDf5jjCYM9mJHo` is Ready at the dedicated staging domain. The deployed staging API schema accepts the separate `context` source field. Local database, server, TypeScript and lint checks passed; the API’s local Python test runner was unavailable because the host has Python 3.9 while this service requires Python 3.11. No new assessment, payment or production change was made for this release.
+
+## Google Ads purchase measurement
+
+Reader Side Discovery and Comprehensive use the existing Stripe Checkout and
+signed fulfilment webhook. After Stripe redirects the browser to `/audit`,
+measurement (when allowed) asks `POST /api/audit/conversion` to verify the
+Checkout Session with Stripe on behalf of the signed-in owner. The endpoint
+checks environment, product, ownership, completion and paid status, then
+returns only the actual total in major currency units, currency and PaymentIntent
+ID. Stripe's applied discount is reflected in the value. The endpoint does
+not fulfil anything or change payment state.
+
+The direct Google tag is scoped to the Reader Side landing and eligible audit
+returns. It requires a separate advertising measurement opt-in, keeps ad
+personalisation disabled and uses the first-party Google tag cookies and
+consented landing click context on the same site. Checkout IDs and other return
+parameters are excluded from the reported page location. The conversion call
+sends the stable PaymentIntent as `transaction_id` to
+`AW-18557334809/LyyGCO34kckdEJnq6ZBF`. Browser memory and storage suppress repeat
+dispatches. Google Ads deduplicates on the same transaction ID if a request
+is repeated from another browser or after storage is cleared.
+
+Signals continues to record purchases from the webhook. Reader Side landing
+visits use the existing `discovery.landing_viewed` event and attribution
+fields. A Google click parameter or Google paid-search UTMs mark the touch as
+`google / cpc`. The supplied `utm_campaign` identifies a specific campaign
+when present and valid. Without that UTM, the visit can only be classified as
+Google paid traffic to Reader Side. Signals stores no click IDs. Checkout
+copies the 30-day browser campaign touch into Stripe metadata. Verified
+`audit.purchased` rows include the attributed visitor, product, minor-unit
+total and currency. Use `properties.campaign_visitor_id` to link to the landing
+visitor and `user_id` to link later verified purchases, including purchases on
+another device once linked to the same account. Aggregate revenue by product
+and currency. Existing historical purchases lack the new attribution fields.
+
+Staging runs the signed-in checkout return flow with Stripe test mode and
+emits the local `reader-google-ads-dry-run` browser event with the verified
+purchase payload. It loads no Ads tag and sends nothing to Google. On
+`gravitas-staging.multirrupt.ai`, test an eligible Discovery and a
+Comprehensive checkout, including the discount if available, starting from
+`/reader-side?utm_source=google&utm_medium=cpc&utm_campaign=reader-side-search`.
+Allow measurement and subscribe to the dry-run event before the return page
+hydrates. Verify both amounts and currencies, refresh the page, cancel a
+checkout, and check that test Signals retain campaign attribution. A browser
+without consent should produce neither a conversion event nor a Google tag.
+
+After production release approval, set `NEXT_PUBLIC_READER_GOOGLE_ADS=true`
+in the production build only. Keep application, landing and Stripe return
+URLs on the canonical `https://www.multirrupt.ai` origin. Confirm the existing
+Google Ads destination has enhanced conversions disabled. This integration
+does not change Ads account settings. To disable dispatch, remove the build
+flag and redeploy. Browser measurement requires the buyer to return in an
+eligible browser with consent and a functioning Google tag. Browser blockers,
+storage resets, cross-device click-to-purchase journeys and buyers who close
+Stripe Checkout before returning can reduce Google attribution.
