@@ -1,3 +1,4 @@
+import { recordGoogleAdsLinkPayment } from "@/lib/google-ads-server";
 import { isDayPassPrice } from "@/lib/day-pass-prices";
 import { fulfilAuditPayment } from "@/lib/audit/payments";
 import { requireAuditEnvironment } from "@/lib/audit/server";
@@ -545,6 +546,7 @@ async function processEvent(event: Stripe.Event) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
       await processCheckout(event, event.data.object as Stripe.Checkout.Session);
+      after(() => recordGoogleAdsLinkPayment(event.data.object as Stripe.Checkout.Session, event.livemode));
       return;
     case "checkout.session.async_payment_failed":
       after(() => recordSignal("purchase.checkout_failed", {

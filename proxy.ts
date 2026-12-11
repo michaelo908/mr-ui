@@ -20,6 +20,7 @@ export async function proxy(request: NextRequest) {
     "/api/documents",
     "/api/acquisition",
     "/api/signals",
+    "/api/stripe/conversion",
     "/api/sources/url",
   ];
 
