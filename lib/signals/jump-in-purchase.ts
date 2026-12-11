@@ -1,5 +1,5 @@
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
-const referencePattern = new RegExp(`^ji_(${UUID})_(${UUID})$`, "i");
+const referencePattern = new RegExp(`^ji_(${UUID})_(${UUID})(?:_ads_[0-9a-f]{32})?$`, "i");
 
 // Anonymous correlation only. Never use this client-supplied reference to grant access.
 export function readJumpInPurchaseReference(value: string | null | undefined) {

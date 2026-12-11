@@ -40,6 +40,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
+    const success = new URL(resumeTarget, process.env.NEXT_PUBLIC_APP_URL);
+    success.searchParams.set("ads_checkout", "{CHECKOUT_SESSION_ID}");
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],
@@ -64,7 +66,7 @@ export async function POST(req: Request) {
           quantity: 1,
         },
       ],
-      success_url: new URL(resumeTarget, process.env.NEXT_PUBLIC_APP_URL).toString(),
+      success_url: success.href.replace("%7BCHECKOUT_SESSION_ID%7D", "{CHECKOUT_SESSION_ID}"),
       cancel_url: new URL(resumeTarget, process.env.NEXT_PUBLIC_APP_URL).toString(),
       metadata: {
         user_id: user.id,

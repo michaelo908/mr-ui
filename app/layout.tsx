@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import ReaderGoogleAds from "@/components/ReaderGoogleAds";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import LandingSignal from "@/components/LandingSignal";
@@ -40,6 +42,7 @@ export default function RootLayout({
       >
         <LandingSignal />
         <MetaPixel />
+        <Suspense><ReaderGoogleAds /></Suspense>
         {children}
       </body>
     </html>
