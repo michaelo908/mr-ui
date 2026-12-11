@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import { GOOGLE_ADS_CONSENT_KEY, GOOGLE_ADS_LINK_KEY, withGoogleAdsLinkReference } from "@/lib/google-ads-link";
 import { GOOGLE_ADS_DESTINATION, GOOGLE_ADS_ID, googleAdsMode, type verifiedGoogleAdsPurchase } from "@/lib/google-ads-purchase";
@@ -213,19 +214,26 @@ export default function ReaderGoogleAds() {
   }, [choice, mode]);
 
   if (!mode) return null;
-  return (
-    <aside aria-label="Advertising measurement" className="mx-auto max-w-4xl px-5 py-3 text-sm text-neutral-400">
-      {choice === null ? (
-        <>
-          <p>Allow Google Ads cookies to measure whether ads lead to Multirrupt purchases.</p>
-          <button className="mr-4 underline" type="button" onClick={() => consent("granted")}>Allow measurement</button>
-          <button className="underline" type="button" onClick={() => consent("denied")}>Decline</button>
-        </>
-      ) : (
-        <button className="underline" type="button" onClick={() => consent(choice === "granted" ? "denied" : "granted")}>
-          {choice === "granted" ? "Turn off Google Ads measurement" : "Allow Google Ads measurement"}
-        </button>
-      )}
-    </aside>
+  if (choice === null) {
+    return (
+      <aside aria-label="Advertising measurement" className="mx-auto max-w-4xl px-5 py-3 text-sm text-neutral-400">
+        <p>Allow Google Ads cookies to measure whether ads lead to Multirrupt purchases.</p>
+        <button className="mr-4 underline" type="button" onClick={() => consent("granted")}>Allow measurement</button>
+        <button className="underline" type="button" onClick={() => consent("denied")}>Decline</button>
+      </aside>
+    );
+  }
+
+  const footer = document.getElementById("site-privacy-preferences");
+  if (!footer) return null;
+
+  return createPortal(
+    <details className="mx-auto max-w-4xl px-5 py-3 text-sm text-neutral-400">
+      <summary className="w-fit cursor-pointer underline">Privacy preferences</summary>
+      <button className="mt-2 underline" type="button" onClick={() => consent(choice === "granted" ? "denied" : "granted")}>
+        {choice === "granted" ? "Turn off Google Ads measurement" : "Allow Google Ads measurement"}
+      </button>
+    </details>,
+    footer,
   );
 }

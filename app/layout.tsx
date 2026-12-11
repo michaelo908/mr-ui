@@ -44,6 +44,7 @@ export default function RootLayout({
         <MetaPixel />
         <Suspense><ReaderGoogleAds /></Suspense>
         {children}
+        <footer id="site-privacy-preferences" />
       </body>
     </html>
   );
