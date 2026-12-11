@@ -66,7 +66,7 @@ function browser(hostname, landing, initialConsent, sharedStorage) {
   const dryRuns = [];
   const requests = [];
   const effects = [];
-  const document = Object.assign(new EventTarget(), { createElement: () => ({}), head: { append: (element) => scripts.push(element) } });
+  const document = Object.assign(new EventTarget(), { createElement: () => ({}), getElementById: () => ({}), head: { append: (element) => scripts.push(element) } });
   const window = new EventTarget();
   window.location = new URL(`https://${hostname}${landing ? "/reader-side?gclid=example" : "/audit?checkout=cs_test_example"}`);
   window.addEventListener("reader-google-ads-dry-run", (event) => dryRuns.push(event.detail));
@@ -88,6 +88,7 @@ function browser(hostname, landing, initialConsent, sharedStorage) {
       return { status: 200, json: async () => [{ transaction_id: "pi_paid", value: 5, currency: "USD" }] };
     },
     require: (name) => ({
+      "react-dom": { createPortal: (content) => content },
       "react/jsx-runtime": { jsx() {}, jsxs() {} },
       "next/navigation": { usePathname: () => window.location.pathname, useSearchParams: () => window.location.searchParams },
       "@/lib/google-ads-link": { GOOGLE_ADS_CONSENT_KEY: "readerSideGoogleAdsConsentV1", GOOGLE_ADS_LINK_KEY: "googleAdsLink" },
