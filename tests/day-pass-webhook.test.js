@@ -30,6 +30,7 @@ async function deliver(priceId) {
       return { data: null };
     } };
   const mocks = {
+    '@/lib/google-ads-server': { recordGoogleAdsLinkPayment: async () => {} },
     '@/lib/day-pass-prices': priceModule.exports,
     '@/lib/audit/payments': { fulfilAuditPayment: async () => false },
     '@/lib/audit/server': { requireAuditEnvironment: () => false },

@@ -151,3 +151,35 @@ flag and redeploy. Browser measurement requires the buyer to return in an
 eligible browser with consent and a functioning Google tag. Browser blockers,
 storage resets, cross-device click-to-purchase journeys and buyers who close
 Stripe Checkout before returning can reduce Google attribution.
+
+### Site-wide measurement and additional purchases
+
+The root layout mounts one consent-gated Google Ads tag for the site. It keeps
+the existing browser preference and denies advertising user data and
+personalisation. Google receives the clean site origin, allowlisted ad click
+metadata on initialisation, and the purchase amount, ISO currency and
+PaymentIntent ID on conversion. The existing Reader Side verification
+endpoint remains available during rollout.
+
+The site-wide endpoint, `POST /api/stripe/conversion`, verifies app-created
+checkouts against Stripe and the signed-in account. Discovery, Comprehensive
+and Day Pass use the paid Checkout total. Subscriptions use successful Stripe
+invoice payments for the initial invoice, excluding renewals, trials without
+payment, and out-of-band payments.
+
+Existing public Payment Links retain their Checkout and fulfilment settings.
+For opted-in visitors using the site's buttons, their existing reference, if
+present, is extended with an opaque browser token. The signed Stripe webhook
+verifies eligible pass and first subscription payments and stores the minimal
+conversion payload using a hash of that token. The original Signals reference
+remains readable. The same browser can report verified purchases when it next
+visits or refocuses Multirrupt within 30 days. Off-site links without the
+browser token, visits from another browser, and buyers who never return are
+outside this browser-based integration.
+
+Apply `202612110001_google_ads_link_purchases.sql` only to the environment being
+released. The table has RLS enabled, no anonymous or authenticated grants and
+a unique index by transaction and Stripe mode. Only service-role code reads
+or inserts these records. Production requires separate deployment approval.
+Staging uses Stripe Sandbox verification and local dry-run events. It never
+loads the external Ads tag or sends a Google conversion.

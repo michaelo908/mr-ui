@@ -66,6 +66,7 @@ import {
   type TextEvidenceLaunch,
 } from "@/lib/text-evidence";
 import { emitSignal, initializeSignalIdentity, signalHeaders, toSignalIdentifier } from "@/lib/signals/client";
+import { withGoogleAdsLinkReference } from "@/lib/google-ads-link";
 import { jumpInPurchaseUrl } from "@/lib/signals/jump-in-purchase";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 import type { SignalName } from "@/lib/signals/registry";
@@ -3222,7 +3223,7 @@ useEffect(() => {
   async function openSubscription() {
     if (!(await persistJumpInWorkspace())) return;
     window.localStorage.setItem(GRAVITAS_RESUME_MARKER_KEY, GRAVITAS_RESUME_TARGET);
-    window.location.assign(jumpInPurchaseUrl("https://buy.stripe.com/dRmbJ3c5S4ppb9y5Cm3AY0j", initializeSignalIdentity()));
+    window.location.assign(withGoogleAdsLinkReference(jumpInPurchaseUrl("https://buy.stripe.com/dRmbJ3c5S4ppb9y5Cm3AY0j", initializeSignalIdentity())));
   }
 
   function markJumpInExpired() {
@@ -3254,7 +3255,7 @@ useEffect(() => {
         keepalive: true,
       });
     }
-    window.location.assign(isJumpIn ? jumpInPurchaseUrl(JUMP_IN_DAY_PASS_URL, initializeSignalIdentity()) : JUMP_IN_DAY_PASS_URL);
+    window.location.assign(withGoogleAdsLinkReference(isJumpIn ? jumpInPurchaseUrl(JUMP_IN_DAY_PASS_URL, initializeSignalIdentity()) : JUMP_IN_DAY_PASS_URL));
   }
 
   async function handleLogout() {

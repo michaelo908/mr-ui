@@ -17,22 +17,23 @@ export function verifiedGoogleAdsPurchase(
 ) {
   const kind = session.metadata?.reader_audit_kind;
   const transactionId = session.payment_intent;
-  const currency = session.currency?.toUpperCase();
-  const amount = session.amount_total;
-  if (
-    session.livemode !== live ||
-    session.mode !== "payment" ||
-    session.status !== "complete" ||
-    session.payment_status !== "paid" ||
-    session.metadata?.user_id !== userId ||
-    (kind !== "mini" && kind !== "comprehensive") ||
-    typeof transactionId !== "string" || !/^pi_[a-zA-Z0-9]+$/.test(transactionId) ||
-    transactionId.length > 64 ||
-    !currency || !/^[A-Z]{3}$/.test(currency) ||
+  if (!isPaidGoogleAdsCheckout(session, live) ||
+    session.mode !== "payment" || session.metadata?.user_id !== userId ||
+    (kind !== "mini" && kind !== "comprehensive")
+  ) return null;
+  return googleAdsAmount(transactionId, session.amount_total, session.currency);
+}
+
+export function isPaidGoogleAdsCheckout(session: Stripe.Checkout.Session, live: boolean) {
+  return session.livemode === live && session.status === "complete" && session.payment_status === "paid";
+}
+
+export function googleAdsAmount(transactionId: unknown, amount: number | null, code: string | null) {
+  const currency = code?.toUpperCase();
+  if (typeof transactionId !== "string" || !/^pi_[a-zA-Z0-9]+$/.test(transactionId) ||
+    transactionId.length > 64 || !currency || !/^[A-Z]{3}$/.test(currency) ||
     amount === null || !Number.isSafeInteger(amount) || amount <= 0
   ) return null;
-
-  // Stripe represents ISK and UGX with two decimal places for charges.
   const places = ["ISK", "UGX"].includes(currency)
     ? 2
     : new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
