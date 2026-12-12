@@ -58,6 +58,21 @@ export default async function SignalsPage({
     });
   } else unavailable = true;
 
+  const commercialViews = rows.filter((row) => row.signal_name === "commercial.page_viewed");
+  const commercialVisitors = new Set(commercialViews.map((row) => row.visitor_id).filter(Boolean));
+  const commercialClicks = rows.filter((row) => row.signal_name === "commercial.whatsapp_clicked");
+  const commercialSources = new Map<string, { source: string; campaign: string; visits: number; clicks: number }>();
+  for (const row of [...commercialViews, ...commercialClicks]) {
+    const touch = row.last_touch;
+    const source = String(touch?.utmSource || touch?.referrerHost || "Direct / unknown");
+    const campaign = String(touch?.utmCampaign || "—");
+    const key = JSON.stringify([source, campaign]);
+    const count = commercialSources.get(key) ?? { source, campaign, visits: 0, clicks: 0 };
+    if (row.signal_name === "commercial.page_viewed") count.visits += 1;
+    else count.clicks += 1;
+    commercialSources.set(key, count);
+  }
+
   const snapshot = buildFounderSnapshot(rows);
   const funnel = buildFunnel(rows);
   const purchaseAttribution = buildPurchaseAttribution(rows);
@@ -84,6 +99,32 @@ export default async function SignalsPage({
         {unavailable ? <div className="mt-6 rounded-xl border border-amber-700/50 bg-amber-950/30 p-4 text-amber-200">Signals storage is not available yet. Apply the included Supabase migration and configure the service-role key.</div> : null}
 
         <section className="mt-8 rounded-2xl border border-neutral-800 p-5"><h2 className="text-xl font-semibold">Free guide</h2><p className="mt-2 text-sm text-neutral-500">Activity in this period. Views and clicks can include repeat visits; signup counts are successful guide emails, not unique people.</p><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{[["Guide views", "guide.viewed"], ["Guide emails sent", "guide.signup_completed"], ["Guide opened", "guide.download_clicked"], ["Discovery link clicks", "guide.audit_clicked"], ["Delivery failures", "guide.delivery_failed"]].map(([label, name]) => <div key={name} className="rounded-lg bg-neutral-900/60 p-3"><div className="text-sm text-neutral-400">{label}</div><div className="mt-1 text-2xl">{rows.filter(row => row.signal_name === name).length}</div></div>)}</div><p className="mt-3 text-xs text-neutral-500">Guide opens count clicks on the immediate browser link, not downloads from email. Activity starts when tracking is enabled. {rows.filter(row => row.signal_name === "guide.signup_completed" && row.properties?.outcome !== "captured").length} guide signups were not confirmed as added to the mailing list in this period.</p></section>
+
+        <section className="mt-8 rounded-2xl border border-neutral-800 p-5">
+          <h2 className="text-xl font-semibold">Multirrupt Commercial</h2>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div><dt>Page visits</dt><dd className="text-2xl">{commercialViews.length}</dd></div>
+            <div><dt>Unique visitors</dt><dd className="text-2xl">{commercialVisitors.size}</dd></div>
+            <div><dt>WhatsApp clicks</dt><dd className="text-2xl">{commercialClicks.length}</dd></div>
+          </dl>
+          <p className="mt-3 text-sm text-neutral-400">WhatsApp clicks measure contact interest. They do not verify an enquiry or sale.</p>
+          {commercialSources.size > 0 && (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead><tr><th className="pr-3">Source</th><th className="pr-3">Campaign</th><th className="pr-3">Visits</th><th>Clicks</th></tr></thead>
+                <tbody>
+                  {[...commercialSources.values()]
+                    .sort((a, b) => b.visits - a.visits || b.clicks - a.clicks)
+                    .map(({ source, campaign, visits, clicks }) => (
+                      <tr key={JSON.stringify([source, campaign])} className="border-t border-neutral-800">
+                        <td className="py-2 pr-3">{source}</td><td className="pr-3">{campaign}</td><td className="pr-3">{visits}</td><td>{clicks}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
         <section className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[["Landing visitors", snapshot.visitors], ["Landing views", snapshot.landings], ["Editor sessions", snapshot.sessions], ["Verified analyses", snapshot.completed], ["Purchases", snapshot.purchases], ["Analysis starts", snapshot.starts], ["Rewrite engagement", snapshot.rewrites]].map(([label, value]) => <div key={label} className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4"><div className="text-sm text-neutral-400">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></div>)}
