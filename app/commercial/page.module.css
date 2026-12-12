@@ -110,3 +110,31 @@
   .portrait { max-width: 29rem; }
   .footer { flex-wrap: wrap; }
 }
+
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.8rem, 4vw, 3.5rem);
+  padding: clamp(1.5rem, 4.5vw, 3.75rem);
+  background: #e9eddf;
+}
+
+.project h2 {
+  max-width: 19ch;
+  margin-bottom: 1.4rem;
+}
+
+.project a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.projectImage { margin: 0; }
+.projectImage img { display: block; width: 100%; height: auto; }
+.projectImage figcaption { margin-top: .65rem; color: #475145; font-size: .85rem; }
+
+@media (max-width: 800px) {
+  .project { grid-template-columns: minmax(0, 1fr); }
+}
