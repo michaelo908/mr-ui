@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { CommercialVisit, WhatsAppContact } from "./measurement";
 import styles from "./page.module.css";
 
@@ -36,7 +37,7 @@ export default function CommercialPage() {
     <div className={styles.page}>
       <CommercialVisit />
       <header className={styles.header}>
-        <a href="/" aria-label="Multirrupt home">Multirrupt</a>
+        <Link href="/" aria-label="Multirrupt home">Multirrupt</Link>
       </header>
       <main className={styles.main}>
         <section className={styles.hero} aria-labelledby="commercial-title">
@@ -88,7 +89,7 @@ export default function CommercialPage() {
         </section>
       </main>
       <footer className={styles.footer}>
-        <a href="/">Multirrupt</a>
+        <Link href="/">Multirrupt</Link>
         <em>Powered by Multirrupt Narrative Intelligence.</em>
       </footer>
     </div>
