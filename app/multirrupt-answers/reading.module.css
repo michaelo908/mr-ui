@@ -1,0 +1,16 @@
+.search { margin-block: 2rem 1.5rem; }
+.search label { display: block; margin-bottom: .4rem; font-weight: 600; }
+.search div { display: flex; flex-wrap: wrap; gap: .55rem; }
+.search input { width: min(100%, 26rem); background: #101b29; color: #edf3fa; border: 1px solid #526982; border-radius: 5px; padding: .55rem .65rem; }
+.search button { background: #78b8ff; color: #071321; border-radius: 5px; padding: .55rem 1rem; font-weight: 650; }
+.search :focus-visible, .article :focus-visible, .category :focus-visible, .categories :focus-visible { outline: 2px solid #9dccff; outline-offset: 4px; }
+.categories, .breadcrumb { display: flex; flex-wrap: wrap; gap: .55rem 1.15rem; }
+.categories { padding-block: .6rem; }
+.category h2 { font-family: inherit; font-size: 1.45rem; margin-block: 2rem .8rem; }
+.category li, .article li { padding-block: .15rem; }
+.category a, .article a, .categories a { text-decoration: underline; text-underline-offset: .18em; }
+.article { max-width: 74ch; }
+.article h1 { font-size: clamp(2rem, 5.25vw, 4rem); margin-block: 1.4rem; overflow-wrap: break-word; }
+.article p { margin-block: 1rem; }
+.article aside { border-top: 1px solid #293d55; margin-top: 2.5rem; padding-top: 1.2rem; }
+.article aside h2 { font-size: 1.65rem; margin: 0 0 .65rem; }
