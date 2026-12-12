@@ -9,14 +9,14 @@ export function CommercialVisit() {
   useEffect(() => {
     if (observed.current) return;
     observed.current = true;
-    emitSignal("commercial.page_viewed", "acquisition");
+    emitSignal("acquisition.commercial_page_viewed", "acquisition");
   }, []);
   return null;
 }
 
 export function WhatsAppContact() {
   function recordInterest() {
-    emitSignal("commercial.whatsapp_clicked", "acquisition");
+    emitSignal("acquisition.commercial_whatsapp_clicked", "acquisition");
   }
 
   return (
