@@ -58,9 +58,9 @@ export default async function SignalsPage({
     });
   } else unavailable = true;
 
-  const commercialViews = rows.filter((row) => row.signal_name === "commercial.page_viewed");
+  const commercialViews = rows.filter((row) => row.signal_name === "acquisition.commercial_page_viewed");
   const commercialVisitors = new Set(commercialViews.map((row) => row.visitor_id).filter(Boolean));
-  const commercialClicks = rows.filter((row) => row.signal_name === "commercial.whatsapp_clicked");
+  const commercialClicks = rows.filter((row) => row.signal_name === "acquisition.commercial_whatsapp_clicked");
   const commercialSources = new Map<string, { source: string; campaign: string; visits: number; clicks: number }>();
   for (const row of [...commercialViews, ...commercialClicks]) {
     const touch = row.last_touch;
@@ -68,7 +68,7 @@ export default async function SignalsPage({
     const campaign = String(touch?.utmCampaign || "—");
     const key = JSON.stringify([source, campaign]);
     const count = commercialSources.get(key) ?? { source, campaign, visits: 0, clicks: 0 };
-    if (row.signal_name === "commercial.page_viewed") count.visits += 1;
+    if (row.signal_name === "acquisition.commercial_page_viewed") count.visits += 1;
     else count.clicks += 1;
     commercialSources.set(key, count);
   }

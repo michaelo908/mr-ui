@@ -9,8 +9,8 @@ export type ClientPropertyRule =
   | { type: "enum"; values: readonly string[] };
 
 export const SIGNAL_REGISTRY = {
-  "commercial.page_viewed": { category: "acquisition", client: true, properties: {} },
-  "commercial.whatsapp_clicked": { category: "acquisition", client: true, properties: {} },
+  "acquisition.commercial_page_viewed": { category: "acquisition", client: true, properties: {} },
+  "acquisition.commercial_whatsapp_clicked": { category: "acquisition", client: true, properties: {} },
   "audit.started": { category: "audit", client: false, properties: {} },
   "audit.completed": { category: "audit", client: false, properties: {} },
   "audit.failed": { category: "audit", client: false, properties: {} },
