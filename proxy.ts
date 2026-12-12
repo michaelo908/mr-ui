@@ -13,6 +13,8 @@ export async function proxy(request: NextRequest) {
     "/audit",
     "/mind-reading-guide",
     "/reader-side",
+    "/commercial",
+    "/sitemap.xml",
     "/multirrupt-answers",
     "/contact-us",
     "/hidden-campaign",
