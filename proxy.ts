@@ -13,6 +13,8 @@ export async function proxy(request: NextRequest) {
     "/audit",
     "/mind-reading-guide",
     "/reader-side",
+    "/commercial",
+    "/sitemap.xml",
     "/api/audit",
     "/api/jump-in",
     // A document is read transiently before Jump In asks the visitor to sign in.
