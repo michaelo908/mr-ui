@@ -68,6 +68,22 @@ export default function CommercialPage() {
             <p>These capabilities are applied according to the needs of your business, rather than as predetermined service packages.</p>
           </div>
         </section>
+        <section className={styles.project} aria-labelledby="commercial-project">
+          <div>
+            <h2 id="commercial-project">What might a commercial project look like?</h2>
+            <p>Consider a business with an established website, regular advertising expenditure and an email marketing programme, but disappointing sales performance.</p>
+            <p>Rather than immediately recommending more advertising or a website redesign, we begin by examining how prospective customers experience the business across these different points of contact.</p>
+            <p>Using Multirrupt&apos;s <Link href="/reader-side">Reader Side intelligence</Link>, we identify where the commercial message loses clarity, where customer confidence may diminish and where opportunities to establish value are being missed.</p>
+            <p>From that assessment, we develop a coordinated programme of work. This might include reconstructing key website pages, refining the commercial proposition, developing new advertising creative and restructuring email campaigns.</p>
+            <p>The objective is not simply to improve each of these elements independently, but to ensure they work together — building understanding, confidence and purchase intent as the customer progresses towards a decision.</p>
+            <p>It is this continuity across the commercial process that makes the approach particularly valuable.</p>
+          </div>
+          <figure className={styles.projectImage}>
+            <Image src="/reader-side-analysis-workspace.webp" alt="Laptop displaying an illustrative Reader Side analysis beside handwritten commercial project notes"
+              width={1536} height={1024} sizes="(max-width: 800px) calc(100vw - 4rem), (max-width: 1150px) 40vw, 448px" />
+            <figcaption>Illustration of the commercial assessment and planning process.</figcaption>
+          </figure>
+        </section>
         <section className={styles.section} aria-labelledby="relationship">
           <h2 id="relationship">A different working relationship</h2>
           <div>
